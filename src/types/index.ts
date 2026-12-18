@@ -112,11 +112,23 @@ export interface Prescription {
   title: string;
   date: string;
   doctorName: string;
+  doctorPhone?: string;
   clinic: string;
   imageUrl?: string;
   items: Medication[];
   notes?: string;
   status: 'active' | 'archived';
+}
+
+export interface DoseHistoryEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  medicationName: string;
+  strength: string;
+  dosage: string;
+  scheduledTime: string;
+  status: 'taken' | 'skipped';
+  recordedAt: string;
 }
 
 export interface AppNotification {

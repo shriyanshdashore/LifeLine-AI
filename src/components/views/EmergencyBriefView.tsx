@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
+import { fetchLiveLocation, buildGoogleMapsUrl } from '../../services/locationService';
 import {
   AlertOctagon,
   PhoneCall,
@@ -13,11 +14,15 @@ import {
   Copy,
   Check,
   WifiOff,
+  Navigation,
+  ExternalLink,
+  Loader2,
 } from 'lucide-react';
 
 export const EmergencyBriefView: React.FC = () => {
   const {
     patientProfile,
+    setPatientProfile,
     medications,
     schedule,
     elderlyMode,
@@ -27,6 +32,42 @@ export const EmergencyBriefView: React.FC = () => {
   const [copied, setCopied] = useState<boolean>(false);
   const [showQrModal, setShowQrModal] = useState<boolean>(false);
   const [locationGranted, setLocationGranted] = useState<boolean>(patientProfile.locationConsent);
+  const [isLocating, setIsLocating] = useState<boolean>(false);
+  const [isLiveGps, setIsLiveGps] = useState<boolean>(false);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
+
+  const handleRefreshLiveLocation = useCallback(async (silent = false) => {
+    setIsLocating(true);
+    setLocationNotice(null);
+    const res = await fetchLiveLocation();
+    setIsLocating(false);
+
+    if (res.ok) {
+      setIsLiveGps(true);
+      setLocationGranted(true);
+      setPatientProfile((prev) => ({
+        ...prev,
+        locationConsent: true,
+        lastKnownLocation: {
+          address: res.address,
+          lat: res.lat,
+          lng: res.lng,
+          timestamp: res.timestamp,
+        },
+      }));
+      if (!silent) {
+        addNotification('📍 Live GPS Updated', `Location locked: ${res.lat.toFixed(4)}, ${res.lng.toFixed(4)}`, 'system');
+      }
+    } else if (!silent) {
+      setLocationNotice(res.reason);
+    }
+  }, [setPatientProfile, addNotification]);
+
+  useEffect(() => {
+    if (locationGranted) {
+      handleRefreshLiveLocation(true);
+    }
+  }, []); // run once on mount if consent is enabled
 
   const primaryContact =
     patientProfile.emergencyContacts.find((c) => c.isPrimary) ||
@@ -44,7 +85,15 @@ ${medications.map((m) => `• ${m.name} ${m.strength} (${m.frequency})`).join('\
 Last Confirmed Medication: ${lastTaken ? `${lastTaken.medicationName} at ${lastTaken.takenAt || '08:05 AM'}` : '08:05 AM today'}
 Primary Emergency Contact: ${primaryContact.name} (${primaryContact.relation}) - ${primaryContact.phone}
 Emergency Services: ${patientProfile.emergencyPhone}
-Location: ${locationGranted ? (patientProfile.lastKnownLocation?.address || 'Bengaluru, India') : 'Location sharing withheld'}`;
+Location: ${
+      locationGranted
+        ? `${patientProfile.lastKnownLocation?.address || 'Bengaluru, India'}${
+            patientProfile.lastKnownLocation
+              ? `\nMaps: ${buildGoogleMapsUrl(patientProfile.lastKnownLocation.lat, patientProfile.lastKnownLocation.lng)}`
+              : ''
+          }`
+        : 'Location sharing withheld'
+    }`;
   };
 
   const handleShare = async () => {
@@ -252,31 +301,71 @@ Location: ${locationGranted ? (patientProfile.lastKnownLocation?.address || 'Ben
               ))}
             </div>
 
-            {/* Location (with explicit consent toggle) */}
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Last Known Location
-                </span>
-                <button
-                  onClick={() => setLocationGranted(!locationGranted)}
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded transition ${
-                    locationGranted ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  {locationGranted ? 'GPS Consent: Active' : 'Consent: Off'}
-                </button>
+            {/* Location (with explicit consent toggle + Live GPS) */}
+            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center space-x-2">
+                  <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    {isLiveGps ? 'Live GPS Location' : 'Last Known Location'}
+                  </span>
+                  {isLiveGps && locationGranted && (
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold flex items-center space-x-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span>LIVE</span>
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center space-x-1.5">
+                  {locationGranted && (
+                    <button
+                      type="button"
+                      onClick={() => handleRefreshLiveLocation(false)}
+                      disabled={isLocating}
+                      className="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 hover:bg-sky-200 dark:bg-sky-950/70 dark:hover:bg-sky-900 text-sky-800 dark:text-cyan-300 flex items-center space-x-1 transition cursor-pointer disabled:opacity-60"
+                    >
+                      {isLocating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Navigation className="w-3 h-3" />}
+                      <span>{isLocating ? 'Locating...' : 'Update GPS'}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setLocationGranted(!locationGranted)}
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded transition cursor-pointer ${
+                      locationGranted ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {locationGranted ? 'GPS Consent: Active' : 'Consent: Off'}
+                  </button>
+                </div>
               </div>
 
               {locationGranted ? (
-                <div className="text-xs space-y-1">
+                <div className="text-xs space-y-1.5">
                   <p className="font-bold text-slate-800 dark:text-slate-200 flex items-start space-x-1.5">
                     <MapPin className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                     <span>{patientProfile.lastKnownLocation?.address}</span>
                   </p>
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500 pl-5">
-                    Coords: {patientProfile.lastKnownLocation?.lat}, {patientProfile.lastKnownLocation?.lng}
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pl-5">
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                      Coords: {patientProfile.lastKnownLocation?.lat}, {patientProfile.lastKnownLocation?.lng}
+                    </span>
+                    {patientProfile.lastKnownLocation && (
+                      <a
+                        href={buildGoogleMapsUrl(patientProfile.lastKnownLocation.lat, patientProfile.lastKnownLocation.lng)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] font-bold text-sky-600 dark:text-cyan-400 hover:underline inline-flex items-center space-x-1"
+                      >
+                        <span>Open in Google Maps</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                  {locationNotice && (
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300 pl-5">
+                      {locationNotice}
+                    </p>
+                  )}
                 </div>
               ) : (
                 <p className="text-xs text-slate-500 dark:text-slate-400 italic">

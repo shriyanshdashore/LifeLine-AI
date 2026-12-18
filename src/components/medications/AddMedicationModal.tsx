@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Pill,
@@ -13,6 +13,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { evaluateMedicationSafety } from '../../services/safetyEngine';
+import { searchMedicinesHybrid, MedicineSearchSuggestion } from '../../services/medicineDatasetService';
 import { Medication } from '../../types';
 
 export const AddMedicationModal: React.FC = () => {
@@ -35,8 +36,51 @@ export const AddMedicationModal: React.FC = () => {
   const [instructions, setInstructions] = useState('Take with or immediately after meals.');
   const [prescribedBy, setPrescribedBy] = useState('Dr. Anita Desai, MD');
   const [notes, setNotes] = useState('');
+  const [suggestions, setSuggestions] = useState<MedicineSearchSuggestion[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const trimmed = name.trim();
+    if (trimmed.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      searchMedicinesHybrid(trimmed)
+        .then((res) => {
+          if (active) setSuggestions(res);
+        })
+        .catch(() => {
+          if (active) setSuggestions([]);
+        });
+    }, 200);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [name]);
 
   if (!addMedicationModalOpen) return null;
+
+  const applySuggestion = (item: MedicineSearchSuggestion) => {
+    setName(item.name);
+    setGenericName(item.genericSalt);
+    setStrength(item.strength);
+    if (item.template) {
+      setDosage(item.template.dosage);
+      setFrequency(item.template.frequency);
+      setTimings(item.template.timings);
+      setDurationDays(item.template.durationDays);
+      setInstructions(item.template.instructions);
+      setNotes(
+        item.template.janAushadhiAlternative
+          ? `${item.template.notes} (Generic Alt: ${item.template.janAushadhiAlternative})`
+          : item.template.notes
+      );
+    }
+    setShowSuggestions(false);
+  };
 
   // Preset quick picks
   const quickPicks = [
@@ -186,18 +230,46 @@ export const AddMedicationModal: React.FC = () => {
         <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-5 max-h-[70vh] overflow-y-auto">
           {/* Medicine Name & Strength */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="sm:col-span-2">
+            <div className="sm:col-span-2 relative">
               <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">
-                Medicine Name *
+                Medicine Name * <span className="text-[10px] font-normal text-sky-600 dark:text-cyan-400">(Dataset + NIH RxTerms Live)</span>
               </label>
               <input
                 type="text"
                 required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Paracetamol, Metformin, Pantoprazole"
+                onFocus={() => setShowSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setShowSuggestions(true);
+                }}
+                placeholder="Type e.g. Dolo, Pan-D, Telma, Augmentin..."
                 className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0e1d30] border border-slate-300 dark:border-slate-700 font-bold text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500 dark:focus:ring-cyan-400"
               />
+              {showSuggestions && suggestions.length > 0 && (
+                <div className="absolute z-30 left-0 right-0 mt-1 max-h-52 overflow-y-auto rounded-xl bg-white dark:bg-[#0c1a2c] border border-slate-200 dark:border-cyan-500/30 shadow-xl divide-y divide-slate-100 dark:divide-slate-800">
+                  {suggestions.map((item, idx) => (
+                    <button
+                      key={`${item.name}-${idx}`}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        applySuggestion(item);
+                      }}
+                      className="w-full text-left px-3.5 py-2 hover:bg-sky-50 dark:hover:bg-[#132944] transition flex items-center justify-between gap-2"
+                    >
+                      <div>
+                        <div className="font-bold text-xs text-slate-900 dark:text-white">{item.name}</div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">{item.genericSalt}</div>
+                      </div>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-cyan-300 shrink-0">
+                        {item.strength}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div>

@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Clock,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import { Caregiver } from '../../types';
 
@@ -18,6 +19,7 @@ export const CaregiverModeView: React.FC = () => {
   const {
     caregivers,
     addCaregiver,
+    deleteCaregiver,
     schedule,
     safetyAlerts,
     patientProfile,
@@ -174,9 +176,19 @@ export const CaregiverModeView: React.FC = () => {
                   </div>
                 </div>
 
-                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
-                  Connected
-                </span>
+                <div className="flex items-center space-x-1.5">
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+                    Connected
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => deleteCaregiver(cg.id)}
+                    title={`Remove ${cg.name}`}
+                    className="p-1 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-1 text-xs text-slate-600 dark:text-slate-400 pt-0.5">

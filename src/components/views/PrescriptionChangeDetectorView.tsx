@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { comparePrescriptions } from '../../services/comparisonEngine';
+import { downloadPrescriptionFile } from '../../services/prescriptionExport';
 import {
   GitCompare,
   CheckCircle2,
@@ -12,10 +13,11 @@ import {
   Calendar,
   Sparkles,
   Info,
+  Download,
 } from 'lucide-react';
 
 export const PrescriptionChangeDetectorView: React.FC = () => {
-  const { prescriptions, elderlyMode } = useApp();
+  const { prescriptions, patientProfile, elderlyMode } = useApp();
 
   // Default to comparing Prescription #2 (Oct 1) vs Prescription #3 (Oct 8)
   const [oldRxId, setOldRxId] = useState<string>(
@@ -76,8 +78,18 @@ export const PrescriptionChangeDetectorView: React.FC = () => {
                 </option>
               ))}
             </select>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-              Contains {oldRx?.items.length || 0} prescribed medications
+            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>Contains {oldRx?.items.length || 0} prescribed medications</span>
+              {oldRx && (
+                <button
+                  type="button"
+                  onClick={() => downloadPrescriptionFile(oldRx, patientProfile.name)}
+                  className="inline-flex items-center space-x-1 font-bold text-sky-600 dark:text-cyan-400 hover:underline cursor-pointer"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Download Old Rx</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -97,8 +109,18 @@ export const PrescriptionChangeDetectorView: React.FC = () => {
                 </option>
               ))}
             </select>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-              Contains {newRx?.items.length || 0} prescribed medications
+            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>Contains {newRx?.items.length || 0} prescribed medications</span>
+              {newRx && (
+                <button
+                  type="button"
+                  onClick={() => downloadPrescriptionFile(newRx, patientProfile.name)}
+                  className="inline-flex items-center space-x-1 font-bold text-sky-600 dark:text-cyan-400 hover:underline cursor-pointer"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Download New Rx</span>
+                </button>
+              )}
             </div>
           </div>
         </div>

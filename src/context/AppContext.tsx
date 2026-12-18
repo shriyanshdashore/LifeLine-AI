@@ -9,6 +9,7 @@ import {
   AppNotification,
   AuditLog,
   DoseStatus,
+  DoseHistoryEntry,
   AuthUser,
 } from '../types';
 import {
@@ -52,7 +53,7 @@ interface AppContextType {
   escalateMissedDose: (slotId: string) => void;
   confirmPrescriptionDrafts: (
     drafts: ExtractedMedicationDraft[],
-    meta: { doctorName: string; clinic: string; prescriptionDate: string; rawNotes: string }
+    meta: { doctorName: string; doctorPhone?: string; clinic: string; prescriptionDate: string; rawNotes: string }
   ) => void;
   resetDemoData: () => void;
   addNotification: (title: string, message: string, type: AppNotification['type']) => void;
@@ -69,6 +70,13 @@ interface AppContextType {
   requestNotificationPermission: () => Promise<boolean>;
   triggerPanicAlert: () => void;
   addCaregiver: (caregiver: Omit<Caregiver, 'id' | 'status'>) => void;
+  deleteCaregiver: (caregiverId: string) => void;
+  doseHistory: DoseHistoryEntry[];
+  lastScheduleResetDate: string;
+  usersList: PatientProfile[];
+  addUserProfile: (profile: { name: string; age: number; gender: string; bloodGroup: string; allergies?: string[]; userConditions?: string[] }) => void;
+  switchUserProfile: (userId: string) => void;
+  deleteUserProfile: (userId: string) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -90,6 +98,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const saved = loadSavedState();
+
+  const defaultSecondaryProfile: PatientProfile = {
+    ...initialPatientProfile,
+    id: 'patient-kanta',
+    name: 'Kanta Sharma',
+    age: 64,
+    gender: 'Female',
+    bloodGroup: 'O+',
+    heightCm: 160,
+    weightKg: 62,
+    abhaId: '91-1192-8821-4451',
+    allergies: ['Aspirin / NSAIDs'],
+    userConditions: ['Osteoarthritis', 'Mild Hypothyroidism'],
+  };
+
+  const [usersList, setUsersList] = useState<PatientProfile[]>(
+    saved?.usersList && Array.isArray(saved.usersList) && saved.usersList.length > 0
+      ? saved.usersList
+      : [initialPatientProfile, defaultSecondaryProfile]
+  );
 
   const [patientProfile, setPatientProfile] = useState<PatientProfile>(
     saved?.patientProfile || initialPatientProfile
@@ -114,6 +142,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(
     saved?.auditLogs || initialAuditLogs
+  );
+
+  const todayDateStr = new Date().toISOString().split('T')[0];
+  const defaultDoseHistory: DoseHistoryEntry[] = [
+    {
+      id: 'dh-seed-1',
+      date: todayDateStr,
+      medicationName: 'Metformin Hydrochloride',
+      strength: '500 mg',
+      dosage: '1 tablet',
+      scheduledTime: '08:00 AM',
+      status: 'taken',
+      recordedAt: '08:05 AM',
+    },
+    {
+      id: 'dh-seed-2',
+      date: todayDateStr,
+      medicationName: 'Telmisartan (Telma 40)',
+      strength: '40 mg',
+      dosage: '1 tablet',
+      scheduledTime: '08:00 AM',
+      status: 'taken',
+      recordedAt: '08:05 AM',
+    },
+  ];
+
+  const [doseHistory, setDoseHistory] = useState<DoseHistoryEntry[]>(
+    saved?.doseHistory && Array.isArray(saved.doseHistory) ? saved.doseHistory : defaultDoseHistory
+  );
+  const [lastScheduleResetDate, setLastScheduleResetDate] = useState<string>(
+    saved?.lastScheduleResetDate || todayDateStr
   );
 
   const [elderlyMode, setElderlyMode] = useState<boolean>(false);
@@ -228,6 +287,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
+          usersList,
           patientProfile,
           medications,
           schedule,
@@ -236,6 +296,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           prescriptions,
           notifications,
           auditLogs,
+          doseHistory,
+          lastScheduleResetDate,
           currentUser,
           isAuthenticated,
           darkMode,
@@ -244,7 +306,56 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (e) {
       console.warn('Storage sync error', e);
     }
-  }, [patientProfile, medications, schedule, safetyAlerts, caregivers, prescriptions, notifications, auditLogs, currentUser, isAuthenticated, darkMode]);
+  }, [usersList, patientProfile, medications, schedule, safetyAlerts, caregivers, prescriptions, notifications, auditLogs, doseHistory, lastScheduleResetDate, currentUser, isAuthenticated, darkMode]);
+
+  // 24-Hour Daily Dose Reset: archives previous day's taken/skipped doses & resets daily slots
+  useEffect(() => {
+    const checkDailyReset = () => {
+      const currentDay = new Date().toISOString().split('T')[0];
+      if (lastScheduleResetDate !== currentDay) {
+        setSchedule((prevSlots) => {
+          const archived: DoseHistoryEntry[] = prevSlots
+            .filter((s) => s.status === 'taken' || s.status === 'skipped')
+            .map((s) => ({
+              id: `dh-${lastScheduleResetDate}-${s.id}`,
+              date: lastScheduleResetDate,
+              medicationName: s.medicationName,
+              strength: s.strength,
+              dosage: s.dosage,
+              scheduledTime: s.scheduledTime,
+              status: s.status === 'taken' ? 'taken' : 'skipped',
+              recordedAt: s.takenAt || s.scheduledTime,
+            }));
+
+          if (archived.length > 0) {
+            setDoseHistory((prevHist) => {
+              const existingIds = new Set(prevHist.map((h) => h.id));
+              const fresh = archived.filter((a) => !existingIds.has(a.id));
+              return [...fresh, ...prevHist].slice(0, 200);
+            });
+          }
+
+          return prevSlots.map((s) => ({
+            ...s,
+            status: 'upcoming',
+            takenAt: undefined,
+            escalatedToCaregiver: false,
+            escalatedAt: undefined,
+          }));
+        });
+        setLastScheduleResetDate(currentDay);
+        addNotification(
+          '🌅 New Day Schedule Reset',
+          '24-hour cycle complete. Previous doses archived to history and today’s slots are ready.',
+          'system'
+        );
+      }
+    };
+
+    checkDailyReset();
+    const interval = setInterval(checkDailyReset, 60000);
+    return () => clearInterval(interval);
+  }, [lastScheduleResetDate]);
 
   // Update body class on elder-mode change
   useEffect(() => {
@@ -316,6 +427,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return s;
       })
     );
+
+    if (status === 'taken' || status === 'skipped') {
+      const todayKey = new Date().toISOString().split('T')[0];
+      const historyItem: DoseHistoryEntry = {
+        id: `dh-${Date.now()}-${slot.id}`,
+        date: todayKey,
+        medicationName: slot.medicationName,
+        strength: slot.strength,
+        dosage: slot.dosage,
+        scheduledTime: slot.scheduledTime,
+        status,
+        recordedAt: timeStr,
+      };
+      setDoseHistory((prev) => [historyItem, ...prev].slice(0, 200));
+    }
 
     if (status === 'taken') {
       playAlertChime('success');
@@ -403,7 +529,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Confirm Prescriptions Drafts into active profile
   const confirmPrescriptionDrafts = (
     drafts: ExtractedMedicationDraft[],
-    meta: { doctorName: string; clinic: string; prescriptionDate: string; rawNotes: string }
+    meta: { doctorName: string; doctorPhone?: string; clinic: string; prescriptionDate: string; rawNotes: string }
   ) => {
     const prescriptionId = `rx-${Date.now()}`;
     const newMeds = convertDraftsToMedications(drafts, prescriptionId, meta.prescriptionDate, meta.doctorName);
@@ -417,6 +543,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       title: `Prescription #${prescriptions.length + 1} - ${meta.clinic || 'Verified Clinic'}`,
       date: meta.prescriptionDate || new Date().toISOString().split('T')[0],
       doctorName: meta.doctorName || 'Prescribing Physician',
+      doctorPhone: meta.doctorPhone?.trim() || undefined,
       clinic: meta.clinic || 'Medical Clinic',
       status: 'active',
       notes: meta.rawNotes,
@@ -513,6 +640,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addNotification('👨‍👩‍👦 Safety Circle Updated', `${newCg.name} added to your caregiver circle.`, 'system');
   };
 
+  const deleteCaregiver = (caregiverId: string) => {
+    const target = caregivers.find((c) => c.id === caregiverId);
+    setCaregivers((prev) => prev.filter((c) => c.id !== caregiverId));
+    if (target) {
+      addNotification('🗑️ Caregiver Removed', `${target.name} removed from your safety circle.`, 'system');
+    }
+  };
+
   // Reset to initial demo state
   const resetDemoData = () => {
     setPatientProfile(initialPatientProfile);
@@ -581,11 +716,82 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const addUserProfile = (newUser: {
+    name: string;
+    age: number;
+    gender: string;
+    bloodGroup: string;
+    allergies?: string[];
+    userConditions?: string[];
+  }) => {
+    const id = `patient-${Date.now()}`;
+    const created: PatientProfile = {
+      ...initialPatientProfile,
+      id,
+      name: newUser.name.trim(),
+      age: Number(newUser.age) || 30,
+      gender: newUser.gender || 'Other',
+      bloodGroup: newUser.bloodGroup || 'O+',
+      allergies: newUser.allergies || [],
+      userConditions: newUser.userConditions || [],
+      abhaId: `91-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`,
+    };
+    setUsersList((prev) => [...prev, created]);
+    setPatientProfile(created);
+    setCurrentUser({
+      id: created.id,
+      name: created.name,
+      role: 'patient',
+      phone: created.emergencyContacts[0]?.phone || '+91 98765 43210',
+      email: `${created.name.toLowerCase().replace(/\s+/g, '.')}@lifeline.ai`,
+    });
+    addNotification('👤 New User Added', `Created and switched to profile: ${created.name}.`, 'system');
+  };
+
+  const switchUserProfile = (userId: string) => {
+    const target = usersList.find((u) => u.id === userId);
+    if (!target) return;
+    setPatientProfile(target);
+    setCurrentUser({
+      id: target.id,
+      name: target.name,
+      role: 'patient',
+      phone: target.emergencyContacts[0]?.phone || '+91 98765 43210',
+      email: `${target.name.toLowerCase().replace(/\s+/g, '.')}@lifeline.ai`,
+    });
+    addNotification('🔄 Profile Switched', `Now viewing ${target.name} (${target.age}y).`, 'system');
+  };
+
+  const deleteUserProfile = (userId: string) => {
+    if (usersList.length <= 1) return;
+    const removed = usersList.find((u) => u.id === userId);
+    const remaining = usersList.filter((u) => u.id !== userId);
+    setUsersList(remaining);
+    if (patientProfile.id === userId && remaining.length > 0) {
+      const next = remaining[0];
+      setPatientProfile(next);
+      setCurrentUser({
+        id: next.id,
+        name: next.name,
+        role: 'patient',
+        phone: next.emergencyContacts[0]?.phone || '+91 98765 43210',
+        email: `${next.name.toLowerCase().replace(/\s+/g, '.')}@lifeline.ai`,
+      });
+    }
+    if (removed) {
+      addNotification('🗑️ User Removed', `Deleted user profile: ${removed.name}.`, 'system');
+    }
+  };
+
   return (
     <AppContext.Provider
       value={{
         patientProfile,
         setPatientProfile,
+        usersList,
+        addUserProfile,
+        switchUserProfile,
+        deleteUserProfile,
         medications,
         schedule,
         safetyAlerts,
@@ -612,6 +818,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         requestNotificationPermission,
         triggerPanicAlert,
         addCaregiver,
+        deleteCaregiver,
+        doseHistory,
+        lastScheduleResetDate,
         currentUser,
         isAuthenticated,
         login,

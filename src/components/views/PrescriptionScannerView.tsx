@@ -6,6 +6,7 @@ import {
   ExtractedMedicationDraft,
   DemoPrescriptionSample,
   KNOWN_MEDICINE_DATABASE,
+  getConfiguredGeminiKey,
 } from '../../services/aiScanner';
 import {
   Upload,
@@ -20,6 +21,7 @@ import {
   Clock,
   Eye,
   Loader2,
+  Key,
 } from 'lucide-react';
 
 export const PrescriptionScannerView: React.FC = () => {
@@ -30,6 +32,7 @@ export const PrescriptionScannerView: React.FC = () => {
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [scanResult, setScanResult] = useState<{
     doctorName: string;
+    doctorPhone?: string;
     clinic: string;
     prescriptionDate: string;
     rawNotes: string;
@@ -39,13 +42,26 @@ export const PrescriptionScannerView: React.FC = () => {
   } | null>(null);
 
   const [confirmModalOpen, setConfirmModalOpen] = useState<boolean>(false);
+  const [showKeyBox, setShowKeyBox] = useState<boolean>(false);
+  const [geminiKeyInput, setGeminiKeyInput] = useState<string>(() => getConfiguredGeminiKey());
+  const hasGeminiKey = Boolean(geminiKeyInput.trim());
+
+  const handleSaveInlineKey = () => {
+    const trimmed = geminiKeyInput.trim();
+    if (trimmed) {
+      localStorage.setItem('lifeline_gemini_api_key', trimmed);
+    } else {
+      localStorage.removeItem('lifeline_gemini_api_key');
+    }
+    setShowKeyBox(false);
+  };
 
   // Trigger Scan
   const handleStartScan = async (source: string | File) => {
     setIsScanning(true);
     setScanResult(null);
     try {
-      const result = await analyzePrescriptionImage(source);
+      const result = await analyzePrescriptionImage(source, getConfiguredGeminiKey());
       setScanResult({
         doctorName: result.doctorName,
         clinic: result.clinic,
@@ -194,6 +210,7 @@ export const PrescriptionScannerView: React.FC = () => {
     if (!scanResult || scanResult.medications.length === 0) return;
     confirmPrescriptionDrafts(scanResult.medications, {
       doctorName: scanResult.doctorName,
+      doctorPhone: scanResult.doctorPhone,
       clinic: scanResult.clinic,
       prescriptionDate: scanResult.prescriptionDate,
       rawNotes: scanResult.rawNotes,
@@ -277,6 +294,65 @@ export const PrescriptionScannerView: React.FC = () => {
             );
           })}
         </div>
+      </div>
+
+      {/* 2.5 Gemini Vision Status / Quick Key Bar */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center space-x-2.5">
+            <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+              hasGeminiKey
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
+                : 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400'
+            }`}>
+              <Key className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
+                  {hasGeminiKey ? 'Pro AI Vision Active (Gemini 2.5 Flash)' : 'Standard Browser OCR Mode'}
+                </h3>
+                {hasGeminiKey && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                    Handwriting Ready
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {hasGeminiKey
+                  ? 'Doctor ki cursive handwriting & multi-medicine prescriptions AI Vision se read hongi.'
+                  : 'Doctor ki cursive handwriting 95%+ accuracy se padhne ke liye apni Gemini API key add karein.'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowKeyBox((v) => !v)}
+            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs transition self-start sm:self-auto shrink-0 cursor-pointer"
+          >
+            {showKeyBox ? 'Close' : hasGeminiKey ? 'Change API Key' : '+ Add Gemini Key'}
+          </button>
+        </div>
+
+        {showKeyBox && (
+          <div className="flex flex-col sm:flex-row gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+            <input
+              type="password"
+              value={geminiKeyInput}
+              onChange={(e) => setGeminiKeyInput(e.target.value)}
+              placeholder="Paste Gemini API Key (AIzaSy...)"
+              className="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-sky-500"
+            />
+            <button
+              type="button"
+              onClick={handleSaveInlineKey}
+              className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition cursor-pointer"
+            >
+              Save Key
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 3. Drag & Drop / Camera Capture Zone */}
@@ -408,6 +484,22 @@ export const PrescriptionScannerView: React.FC = () => {
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Prescribed by <strong>{scanResult.doctorName}</strong> ({scanResult.clinic}) • Date: {scanResult.prescriptionDate}
               </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={scanResult.doctorName}
+                  onChange={(e) => setScanResult({ ...scanResult, doctorName: e.target.value })}
+                  placeholder="Doctor Name"
+                  className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-sky-500"
+                />
+                <input
+                  type="tel"
+                  value={scanResult.doctorPhone || ''}
+                  onChange={(e) => setScanResult({ ...scanResult, doctorPhone: e.target.value })}
+                  placeholder="Doctor Phone (+91...)"
+                  className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-sky-500"
+                />
+              </div>
             </div>
 
             <button

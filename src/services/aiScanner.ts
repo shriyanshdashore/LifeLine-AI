@@ -1,5 +1,8 @@
 import Tesseract from 'tesseract.js';
 import { Medication } from '../types';
+import { INDIAN_MEDICINES_DATASET, KnownMedicineTemplate } from '../data/indianMedicinesDataset';
+
+export type { KnownMedicineTemplate };
 
 export interface ExtractedMedicationDraft {
   id: string;
@@ -38,310 +41,8 @@ export interface DemoPrescriptionSample {
   data: PrescriptionScanResult;
 }
 
-export interface KnownMedicineTemplate {
-  name: string;
-  aliases: string[];
-  defaultStrength: string;
-  dosage: string;
-  frequency: string;
-  timings: string[];
-  durationDays: number;
-  instructions: string;
-  notes: string;
-  category: string;
-}
-
-// 40+ Comprehensive Real Indian & Global Prescription Medicines Database
-export const KNOWN_MEDICINE_DATABASE: KnownMedicineTemplate[] = [
-  {
-    name: 'Evion 400 (Vitamin E Capsules)',
-    aliases: ['evion', 'evion 400', 'eon', 'evion-400', 'tocopherol', 'vitamin e'],
-    defaultStrength: '400 mg',
-    dosage: '1 capsule',
-    frequency: 'Once daily after breakfast',
-    timings: ['09:00 AM'],
-    durationDays: 30,
-    instructions: 'Swallow whole with water after breakfast or lunch.',
-    notes: 'Antioxidant and Vitamin E supplement for skin and cell health.',
-    category: 'Vitamins & Supplements',
-  },
-  {
-    name: 'Paracetamol (Dolo 650 / Crocin)',
-    aliases: ['paracetamol', 'dolo', 'dolo 650', 'dolo-650', 'crocin', 'calpol', 'pcm', 'pacimol', 'pyrigesic', 'acetaminophen'],
-    defaultStrength: '650 mg',
-    dosage: '1 tablet',
-    frequency: 'As needed for fever/pain (max 3 times daily)',
-    timings: ['02:00 PM'],
-    durationDays: 3,
-    instructions: 'Take after food with water. Do not exceed 2000mg per 24 hours.',
-    notes: 'Analgesic & Antipyretic for fever, body ache, and headache.',
-    category: 'Fever & Pain',
-  },
-  {
-    name: 'Pantoprazole + Domperidone (Pan-D / Pan 40)',
-    aliases: ['pan-d', 'pand', 'pan 40', 'pan-40', 'pantocid', 'pantosec', 'pantoprazole'],
-    defaultStrength: '40 mg',
-    dosage: '1 capsule',
-    frequency: 'Once daily before breakfast',
-    timings: ['07:30 AM'],
-    durationDays: 14,
-    instructions: 'Take on an empty stomach at least 30 minutes before morning tea/breakfast.',
-    notes: 'Proton Pump Inhibitor for acidity, gas, reflux, and gastric protection.',
-    category: 'Acidity & Digestion',
-  },
-  {
-    name: 'Amoxicillin & Clavulanate (Augmentin 625 / Clavam 625)',
-    aliases: ['augmentin', 'augmentin 625', 'clavam', 'clavam 625', 'moxikind', 'moxikind-cv', 'amoxicillin', 'amoxyclav'],
-    defaultStrength: '625 mg',
-    dosage: '1 tablet',
-    frequency: 'Twice daily after meals',
-    timings: ['08:00 AM', '08:00 PM'],
-    durationDays: 7,
-    instructions: 'Take with food to prevent gastric discomfort. Complete entire course.',
-    notes: 'Penicillin-class antibiotic for chest, throat, or dental bacterial infection.',
-    category: 'Antibiotic',
-  },
-  {
-    name: 'Azithromycin (Azithral 500 / Azee)',
-    aliases: ['azithral', 'azithral 500', 'azee', 'azit', 'azithromycin', 'zithromax'],
-    defaultStrength: '500 mg',
-    dosage: '1 tablet',
-    frequency: 'Once daily after food',
-    timings: ['01:00 PM'],
-    durationDays: 5,
-    instructions: 'Take at the same time each day. Complete full 5-day course.',
-    notes: 'Macrolide broad-spectrum antibiotic for throat, chest, and ear infections.',
-    category: 'Antibiotic',
-  },
-  {
-    name: 'Montelukast & Levocetirizine (Montair-LC / Montek-LC)',
-    aliases: ['montair-lc', 'montair lc', 'montek-lc', 'montelukast', 'levocetirizine', 'monticope', 'levocet'],
-    defaultStrength: '10 mg / 5 mg',
-    dosage: '1 tablet',
-    frequency: 'Once daily at bedtime',
-    timings: ['09:30 PM'],
-    durationDays: 10,
-    instructions: 'Take at night with water. May cause mild drowsiness.',
-    notes: 'Anti-allergic for cold, allergic rhinitis, coughing, and airway swelling.',
-    category: 'Allergy & Cold',
-  },
-  {
-    name: 'Cetirizine (Cetzine 10 / Alerid)',
-    aliases: ['cetirizine', 'cetzine', 'alerid', 'zyrtec', 'okacet', 'cetrizen'],
-    defaultStrength: '10 mg',
-    dosage: '1 tablet',
-    frequency: 'Once daily at bedtime',
-    timings: ['09:00 PM'],
-    durationDays: 5,
-    instructions: 'Take before sleep. Avoid driving if feeling sleepy.',
-    notes: 'Antihistamine for allergic itching, sneezing, watery eyes, and hives.',
-    category: 'Allergy & Cold',
-  },
-  {
-    name: 'Telmisartan (Telma 40 / Micardis)',
-    aliases: ['telmisartan', 'telma', 'telma 40', 'telma-40', 'micardis', 'telpres', 'telsar'],
-    defaultStrength: '40 mg',
-    dosage: '1 tablet',
-    frequency: 'Once daily in morning',
-    timings: ['08:00 AM'],
-    durationDays: 30,
-    instructions: 'Take in the morning with breakfast. Monitor BP regularly.',
-    notes: 'Angiotensin II receptor blocker for blood pressure control.',
-    category: 'Blood Pressure',
-  },
-  {
-    name: 'Amlodipine (Stamlo 5 / Norvasc)',
-    aliases: ['amlodipine', 'stamlo', 'stamlo 5', 'norvasc', 'amlong', 'amlo'],
-    defaultStrength: '5 mg',
-    dosage: '1 tablet',
-    frequency: 'Once daily in morning',
-    timings: ['08:00 AM'],
-    durationDays: 30,
-    instructions: 'Take regularly at the same time every morning.',
-    notes: 'Calcium channel blocker for hypertension.',
-    category: 'Blood Pressure',
-  },
-  {
-    name: 'Atorvastatin (Atorva 20 / Lipitor)',
-    aliases: ['atorvastatin', 'atorva', 'atorva 20', 'lipitor', 'storvas', 'atormac'],
-    defaultStrength: '20 mg',
-    dosage: '1 tablet',
-    frequency: 'Once daily at bedtime',
-    timings: ['09:00 PM'],
-    durationDays: 30,
-    instructions: 'Take at night before sleep for optimal cholesterol management.',
-    notes: 'Statin for lipid and cholesterol control.',
-    category: 'Heart & Cholesterol',
-  },
-  {
-    name: 'Aspirin (Ecosprin 75 / 150)',
-    aliases: ['ecosprin', 'ecosprin 75', 'aspirin', 'disprin', 'ecospirin', 'ecosprin 150'],
-    defaultStrength: '75 mg',
-    dosage: '1 tablet',
-    frequency: 'Once daily after dinner',
-    timings: ['09:00 PM'],
-    durationDays: 30,
-    instructions: 'Take with or after dinner. Do not crush enteric-coated tablets.',
-    notes: 'Anti-platelet agent for heart protection and clot prevention.',
-    category: 'Heart & Cholesterol',
-  },
-  {
-    name: 'Metformin Hydrochloride (Glycomet 500)',
-    aliases: ['metformin', 'glycomet', 'glycomet 500', 'glucophage', 'obimet'],
-    defaultStrength: '500 mg',
-    dosage: '1 tablet',
-    frequency: 'Twice daily with meals',
-    timings: ['08:00 AM', '08:00 PM'],
-    durationDays: 30,
-    instructions: 'Take with or immediately after meals to avoid gastrointestinal upset.',
-    notes: 'Biguanide antidiabetic for blood glucose control.',
-    category: 'Diabetes',
-  },
-  {
-    name: 'Glimepiride (Amaryl 1mg / Glimisave)',
-    aliases: ['glimepiride', 'amaryl', 'glimisave', 'zoryl'],
-    defaultStrength: '1 mg',
-    dosage: '1 tablet',
-    frequency: 'Once daily before breakfast',
-    timings: ['07:45 AM'],
-    durationDays: 30,
-    instructions: 'Take shortly before breakfast. Watch for signs of hypoglycemia.',
-    notes: 'Sulfonylurea for glycemic control in Type 2 diabetes.',
-    category: 'Diabetes',
-  },
-  {
-    name: 'Omeprazole (Omez 20 / Omez-D)',
-    aliases: ['omeprazole', 'omez', 'omez 20', 'omez-d', 'prilosec'],
-    defaultStrength: '20 mg',
-    dosage: '1 capsule',
-    frequency: 'Once daily before breakfast',
-    timings: ['07:30 AM'],
-    durationDays: 14,
-    instructions: 'Take on empty stomach 30 mins before food.',
-    notes: 'Proton pump inhibitor for acidity and reflux.',
-    category: 'Acidity & Digestion',
-  },
-  {
-    name: 'Ibuprofen + Paracetamol (Combiflam / Brufen)',
-    aliases: ['combiflam', 'brufen', 'ibuprofen', 'advil', 'motrin', 'brufen 400'],
-    defaultStrength: '400 mg',
-    dosage: '1 tablet',
-    frequency: 'Twice daily after food',
-    timings: ['09:00 AM', '09:00 PM'],
-    durationDays: 5,
-    instructions: 'Always take with food or milk to prevent gastric irritation.',
-    notes: 'NSAID analgesic and anti-inflammatory for joint, tooth, or muscle pain.',
-    category: 'Fever & Pain',
-  },
-  {
-    name: 'Diclofenac (Voveran 50 / 75)',
-    aliases: ['diclofenac', 'voveran', 'voveran 50', 'voveran 75', 'voltaren'],
-    defaultStrength: '50 mg',
-    dosage: '1 tablet',
-    frequency: 'Twice daily after food',
-    timings: ['09:00 AM', '09:00 PM'],
-    durationDays: 5,
-    instructions: 'Take with food to minimize stomach pain.',
-    notes: 'Potent NSAID pain reliever for arthritis and injury pain.',
-    category: 'Fever & Pain',
-  },
-  {
-    name: 'Ciprofloxacin (Ciplox 500)',
-    aliases: ['ciprofloxacin', 'ciplox', 'ciplox 500', 'cipro', 'cifran'],
-    defaultStrength: '500 mg',
-    dosage: '1 tablet',
-    frequency: 'Twice daily after meals',
-    timings: ['09:00 AM', '09:00 PM'],
-    durationDays: 5,
-    instructions: 'Drink plenty of water. Avoid calcium or dairy within 2 hours.',
-    notes: 'Fluoroquinolone antibiotic for urinary tract or gastro infections.',
-    category: 'Antibiotic',
-  },
-  {
-    name: 'Levothyroxine (Thyronorm 50 / Eltroxin)',
-    aliases: ['levothyroxine', 'thyronorm', 'eltroxin', 'synthroid'],
-    defaultStrength: '50 mcg',
-    dosage: '1 tablet',
-    frequency: 'Once daily early morning',
-    timings: ['06:30 AM'],
-    durationDays: 30,
-    instructions: 'Take first thing in the morning with water, 1 hour before tea or breakfast.',
-    notes: 'Thyroid hormone replacement.',
-    category: 'Thyroid',
-  },
-  {
-    name: 'Calcium + Vitamin D3 (Shelcal 500)',
-    aliases: ['shelcal', 'shelcal 500', 'gemcal', 'calcium', 'cipcal'],
-    defaultStrength: '500 mg',
-    dosage: '1 tablet',
-    frequency: 'Once daily after lunch',
-    timings: ['02:00 PM'],
-    durationDays: 30,
-    instructions: 'Take after afternoon meal with plenty of water.',
-    notes: 'Calcium and Vitamin D3 supplement for bone health.',
-    category: 'Vitamins & Supplements',
-  },
-  {
-    name: 'Vitamin D3 60K (Calcirol / D-Rise)',
-    aliases: ['calcirol', 'd-rise', '60k', 'cholecalciferol', 'vitamin d3'],
-    defaultStrength: '60,000 IU',
-    dosage: '1 capsule',
-    frequency: 'Once weekly after milk',
-    timings: ['10:00 AM (Sunday)'],
-    durationDays: 60,
-    instructions: 'Take once every week with a glass of milk or fatty meal.',
-    notes: 'High-dose Vitamin D3 replenishment.',
-    category: 'Vitamins & Supplements',
-  },
-  {
-    name: 'B-Complex + Vitamin C (Becosules / Neurobion)',
-    aliases: ['becosules', 'neurobion', 'neurobion forte', 'b-complex', 'bcomplex'],
-    defaultStrength: '1 capsule',
-    dosage: '1 capsule',
-    frequency: 'Once daily after lunch',
-    timings: ['02:00 PM'],
-    durationDays: 30,
-    instructions: 'Take with a glass of water after meals.',
-    notes: 'B-Complex vitamin supplement for energy and nerve health.',
-    category: 'Vitamins & Supplements',
-  },
-  {
-    name: 'Vitamin C 500 (Limcee / Celin)',
-    aliases: ['limcee', 'limcee 500', 'celin', 'vitamin c'],
-    defaultStrength: '500 mg',
-    dosage: '1 chewable tablet',
-    frequency: 'Once daily after breakfast',
-    timings: ['10:00 AM'],
-    durationDays: 30,
-    instructions: 'Chew thoroughly before swallowing.',
-    notes: 'Vitamin C antioxidant for immunity.',
-    category: 'Vitamins & Supplements',
-  },
-  {
-    name: 'Fexofenadine (Allegra 120)',
-    aliases: ['allegra', 'allegra 120', 'fexofenadine'],
-    defaultStrength: '120 mg',
-    dosage: '1 tablet',
-    frequency: 'Once daily morning or night',
-    timings: ['08:00 AM'],
-    durationDays: 7,
-    instructions: 'Take with a glass of water. Non-drowsy anti-allergic.',
-    notes: 'Second-generation antihistamine.',
-    category: 'Allergy & Cold',
-  },
-  {
-    name: 'Cefixime (Zifi 200 / Taxim-O 200)',
-    aliases: ['zifi', 'zifi 200', 'taxim-o', 'taxim o', 'cefixime', 'mahacef'],
-    defaultStrength: '200 mg',
-    dosage: '1 tablet',
-    frequency: 'Twice daily after meals',
-    timings: ['08:00 AM', '08:00 PM'],
-    durationDays: 5,
-    instructions: 'Complete entire 5-day course.',
-    notes: 'Cephalosporin antibiotic for typhoid, ENT, and respiratory infections.',
-    category: 'Antibiotic',
-  },
-];
+// Comprehensive Indian & Global Prescription Medicines Dataset (re-exported for scanner & UI)
+export const KNOWN_MEDICINE_DATABASE: KnownMedicineTemplate[] = INDIAN_MEDICINES_DATASET;
 
 // Demo Prescriptions for Quick 1-Click Evaluation
 export const DEMO_PRESCRIPTIONS: DemoPrescriptionSample[] = [
@@ -840,8 +541,23 @@ export function parsePrescriptionText(rawText: string, fileName?: string): Presc
 }
 
 /**
- * Parses or processes prescription images with Real In-Browser OCR (Tesseract.js)
- * with Canvas Image Preprocessing and Gemini Vision API fallback
+ * Resolves the Gemini API key from localStorage (user-configured in Settings/Scanner)
+ * or Vite environment variable (.env.local VITE_GEMINI_API_KEY).
+ */
+export function getConfiguredGeminiKey(): string {
+  try {
+    const localKey = typeof window !== 'undefined' ? window.localStorage.getItem('lifeline_gemini_api_key') : '';
+    if (localKey && localKey.trim()) return localKey.trim();
+  } catch {
+    // ignore storage access errors
+  }
+  const envKey = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_GEMINI_API_KEY;
+  return envKey ? envKey.trim() : '';
+}
+
+/**
+ * Parses or processes prescription images with Gemini 2.5 Flash Vision (when key is configured)
+ * and falls back to Real In-Browser OCR (Tesseract.js) with Canvas Image Preprocessing.
  */
 export async function analyzePrescriptionImage(
   imageSource: string | File,
@@ -854,12 +570,15 @@ export async function analyzePrescriptionImage(
     return JSON.parse(JSON.stringify(matchedDemo.data));
   }
 
-  // 2. If user provided a Gemini API Key, call Gemini multimodal endpoint
-  if (geminiApiKey && typeof imageSource !== 'string') {
+  const activeKey = geminiApiKey?.trim() || getConfiguredGeminiKey();
+
+  // 2. If user provided a Gemini API Key, call Gemini 2.5 Flash multimodal endpoint
+  if (activeKey && typeof imageSource !== 'string') {
     try {
       const base64Data = await fileToBase64(imageSource);
-      const res = await callGeminiVision(base64Data, geminiApiKey);
-      if (res) return res;
+      const mimeType = imageSource.type && imageSource.type.startsWith('image/') ? imageSource.type : 'image/jpeg';
+      const res = await callGeminiVision(base64Data, activeKey, mimeType);
+      if (res && res.medications.length > 0) return res;
     } catch (err) {
       console.warn('Gemini API call failed, falling back to client-side OCR engine', err);
     }
@@ -893,44 +612,62 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
-async function callGeminiVision(base64Image: string, apiKey: string): Promise<PrescriptionScanResult | null> {
-  const prompt = `You are a medical prescription extraction assistant. Extract all medications from this prescription into valid JSON only.
-Return JSON format:
+async function callGeminiVision(
+  base64Image: string,
+  apiKey: string,
+  mimeType: string = 'image/jpeg'
+): Promise<PrescriptionScanResult | null> {
+  const today = new Date().toISOString().split('T')[0];
+  const prompt = `You are a clinical medical prescription extraction assistant. Carefully read this prescription image (including doctor's cursive handwriting) and extract all prescribed medications into valid JSON only.
+If a field is not visible, infer a sensible clinical default or leave empty string, and set needsVerification: true for uncertain items.
+Return strictly JSON matching this schema:
 {
   "doctorName": "string",
   "clinic": "string",
-  "prescriptionDate": "YYYY-MM-DD",
-  "rawNotes": "string",
+  "prescriptionDate": "YYYY-MM-DD (default ${today} if not visible)",
+  "rawNotes": "brief clinical summary of symptoms/advice on the prescription",
   "scanQuality": "high" | "medium" | "low",
   "medications": [
     {
-      "name": "string",
+      "name": "string (brand + generic if identifiable, e.g. Augmentin 625 (Amoxicillin + Clavulanate))",
       "strength": "string (e.g. 500 mg)",
       "dosage": "string (e.g. 1 tablet)",
-      "frequency": "string",
-      "timings": ["HH:MM AM/PM"],
-      "durationDays": number,
+      "frequency": "string (e.g. Twice daily after meals)",
+      "timings": ["08:00 AM", "08:00 PM"],
+      "durationDays": 5,
       "instructions": "string",
-      "confidence": number between 0.5 and 1.0,
-      "needsVerification": boolean
+      "confidence": 0.9,
+      "needsVerification": false
     }
   ]
 }`;
 
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{
-        parts: [
-          { text: prompt },
-          { inline_data: { mime_type: 'image/jpeg', data: base64Image } }
-        ]
-      }]
-    })
-  });
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64Image } },
+            ],
+          },
+        ],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.1,
+        },
+      }),
+    }
+  );
 
-  if (!response.ok) return null;
+  if (!response.ok) {
+    console.warn('Gemini Vision HTTP error:', response.status);
+    return null;
+  }
   const data = await response.json();
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) return null;
@@ -938,14 +675,31 @@ Return JSON format:
   const jsonMatch = text.match(/\{[\s\S]*\}/);
   if (!jsonMatch) return null;
   const parsed = JSON.parse(jsonMatch[0]);
+  const meds = Array.isArray(parsed.medications) ? parsed.medications : [];
 
   return {
-    ...parsed,
-    medications: parsed.medications.map((m: any, idx: number) => ({
-      ...m,
-      id: `gemini-extracted-${Date.now()}-${idx}`,
-      needsVerification: (m.confidence || 0.8) < 0.85,
-    }))
+    doctorName: parsed.doctorName || 'Dr. (Attending Physician)',
+    clinic: parsed.clinic || 'Clinical Care Center',
+    prescriptionDate: parsed.prescriptionDate || today,
+    rawNotes: parsed.rawNotes || 'Extracted via Gemini 2.5 Flash AI Vision.',
+    scanQuality: parsed.scanQuality === 'low' || parsed.scanQuality === 'medium' ? parsed.scanQuality : 'high',
+    medications: meds.map((m: Record<string, unknown>, idx: number) => {
+      const confidence = typeof m.confidence === 'number' ? m.confidence : 0.88;
+      return {
+        id: `gemini-extracted-${Date.now()}-${idx}`,
+        name: String(m.name || ''),
+        strength: String(m.strength || '500 mg'),
+        dosage: String(m.dosage || '1 tablet'),
+        frequency: String(m.frequency || 'Once daily'),
+        timings: Array.isArray(m.timings) && m.timings.length > 0 ? m.timings.map(String) : ['08:00 AM'],
+        durationDays: typeof m.durationDays === 'number' && m.durationDays > 0 ? m.durationDays : 5,
+        instructions: String(m.instructions || 'Take as directed by doctor.'),
+        prescribedBy: parsed.doctorName || 'Attending Physician',
+        confidence,
+        needsVerification: Boolean(m.needsVerification) || confidence < 0.85,
+        notes: 'Extracted via Gemini AI Vision',
+      };
+    }),
   };
 }
 

@@ -16,12 +16,14 @@ import {
   Radio,
 } from 'lucide-react';
 import { playAlertChime } from '../../services/speechAssistant';
+import { fetchLiveLocation, buildGoogleMapsUrl } from '../../services/locationService';
 
 export const PanicModal: React.FC = () => {
   const {
     panicModalOpen,
     setPanicModalOpen,
     patientProfile,
+    setPatientProfile,
     setActiveTab,
     addNotification,
   } = useApp();
@@ -35,9 +37,25 @@ export const PanicModal: React.FC = () => {
     patientProfile.emergencyContacts[0] ||
     { name: 'Amit Sharma', relation: 'Son', phone: '+91 98765 43210' };
 
-  // Loop siren audio while emergency modal is active if sirenPlaying is true
+  // Loop siren audio & refresh live GPS while emergency modal is active
   useEffect(() => {
     if (!panicModalOpen) return;
+
+    if (patientProfile.locationConsent) {
+      fetchLiveLocation().then((res) => {
+        if (res.ok) {
+          setPatientProfile((prev) => ({
+            ...prev,
+            lastKnownLocation: {
+              address: res.address,
+              lat: res.lat,
+              lng: res.lng,
+              timestamp: res.timestamp,
+            },
+          }));
+        }
+      });
+    }
 
     let sirenInterval: any = null;
     if (sirenPlaying) {
@@ -244,6 +262,17 @@ export const PanicModal: React.FC = () => {
                 <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate block">
                   {patientProfile.lastKnownLocation?.address || 'Bengaluru, India (12.9716° N, 77.5946° E)'}
                 </span>
+                {patientProfile.lastKnownLocation && (
+                  <a
+                    href={buildGoogleMapsUrl(patientProfile.lastKnownLocation.lat, patientProfile.lastKnownLocation.lng)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center space-x-1 text-[10px] font-bold text-sky-600 dark:text-cyan-400 hover:underline mt-0.5"
+                  >
+                    <span>Open Live Map</span>
+                    <ExternalLink className="w-2.5 h-2.5" />
+                  </a>
+                )}
               </div>
             </div>
           </div>

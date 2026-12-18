@@ -29,7 +29,10 @@ export const SettingsView: React.FC = () => {
   const [preferredLang, setPreferredLang] = useState<Language>(patientProfile.preferredLanguage);
   const [allergiesText, setAllergiesText] = useState(patientProfile.allergies.join(', '));
   const [conditionsText, setConditionsText] = useState(patientProfile.userConditions.join(', '));
-  const [geminiKey, setGeminiKey] = useState('');
+  const [geminiKey, setGeminiKey] = useState(() => localStorage.getItem('lifeline_gemini_api_key') || '');
+  const envGeminiActive = Boolean(
+    (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_GEMINI_API_KEY
+  );
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   const handleSave = (e: React.FormEvent) => {
@@ -42,8 +45,10 @@ export const SettingsView: React.FC = () => {
       userConditions: conditionsText.split(',').map((s) => s.trim()).filter(Boolean),
     }));
 
-    if (geminiKey) {
-      localStorage.setItem('lifeline_gemini_api_key', geminiKey);
+    if (geminiKey.trim()) {
+      localStorage.setItem('lifeline_gemini_api_key', geminiKey.trim());
+    } else {
+      localStorage.removeItem('lifeline_gemini_api_key');
     }
 
     setSavedSuccess(true);
@@ -205,19 +210,28 @@ export const SettingsView: React.FC = () => {
 
         {/* Optional Gemini API Key */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
-          <div className="flex items-center space-x-2.5 text-sky-600 dark:text-sky-400">
-            <Key className="w-4 h-4" />
-            <div>
-              <h2 className="font-bold text-sm text-slate-900 dark:text-white">
-                Gemini Vision API Key (Optional)
-              </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Provide a key for live multimodal cloud OCR alongside offline demo parser
-              </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center space-x-2.5 text-sky-600 dark:text-sky-400">
+              <Key className="w-4 h-4" />
+              <div>
+                <h2 className="font-bold text-sm text-slate-900 dark:text-white">
+                  Gemini 2.5 Flash Vision API Key (Optional)
+                </h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Enables live AI reading of cursive doctor handwriting (saved only in your browser)
+                </p>
+              </div>
             </div>
+
+            {(geminiKey.trim() || envGeminiActive) && (
+              <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold self-start sm:self-auto">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>{geminiKey.trim() ? 'Browser Key Active' : '.env.local Key Active'}</span>
+              </span>
+            )}
           </div>
 
-          <div className="max-w-md">
+          <div className="max-w-md space-y-1.5">
             <input
               type="password"
               value={geminiKey}
@@ -225,6 +239,9 @@ export const SettingsView: React.FC = () => {
               placeholder="AIzaSy..."
               className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-sky-500"
             />
+            <p className="text-[10px] text-slate-400 dark:text-slate-500">
+              Stored locally in <code>localStorage</code>. Clear the box and click Save Preferences to remove.
+            </p>
           </div>
         </div>
 

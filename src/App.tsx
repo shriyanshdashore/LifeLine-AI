@@ -86,7 +86,7 @@ const MainLayout: React.FC = () => {
       </div>
 
       {/* Top Header */}
-      <div className="relative z-10">
+      <div className="relative z-40">
         <Header />
       </div>
 
