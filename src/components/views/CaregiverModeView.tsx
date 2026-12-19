@@ -13,8 +13,12 @@ import {
   Sparkles,
   Trash2,
   MapPin,
+  Stethoscope,
+  Send,
+  MessageSquare,
+  Edit3,
 } from 'lucide-react';
-import { Caregiver } from '../../types';
+import { Caregiver, CareMessage } from '../../types';
 import { fetchLiveLocation, buildCaregiverSosMessage, openSmsSos } from '../../services/locationService';
 
 export const CaregiverModeView: React.FC = () => {
@@ -25,12 +29,67 @@ export const CaregiverModeView: React.FC = () => {
     setPrimaryPanicCaregiver,
     primaryCaregiverId,
     schedule,
+    medications,
     safetyAlerts,
     patientProfile,
     setPatientProfile,
+    careMessages,
+    addCareMessage,
+    updateDoctorContact,
     elderlyMode,
     addNotification,
   } = useApp();
+
+  const [editingDoctor, setEditingDoctor] = useState(false);
+  const [docNameInput, setDocNameInput] = useState(patientProfile.physicianName || 'Dr. Anita Desai, MD');
+  const [docPhoneInput, setDocPhoneInput] = useState(patientProfile.physicianPhone || '+91 98450 11223');
+  const [msgRole, setMsgRole] = useState<CareMessage['senderRole']>('patient');
+  const [msgText, setMsgText] = useState('');
+
+  const doctorName = patientProfile.physicianName || 'Dr. Anita Desai, MD';
+  const doctorPhone = patientProfile.physicianPhone || '+91 98450 11223';
+  const primaryCg = caregivers.find((c) => c.id === primaryCaregiverId) || caregivers[0];
+
+  const buildThreeWayReport = () => {
+    const takenCount = schedule.filter((s) => s.status === 'taken').length;
+    const medList = medications.map((m) => `${m.name} (${m.strength})`).join(', ');
+    return [
+      `🩺 LIFELINE AI 3-WAY CARE UPDATE`,
+      `Patient: ${patientProfile.name} (${patientProfile.age}y, ${patientProfile.bloodGroup})`,
+      `Today's Doses: ${takenCount}/${schedule.length} taken`,
+      `Active Meds: ${medList || 'None'}`,
+      `Doctor: ${doctorName} (${doctorPhone})`,
+      primaryCg ? `Caregiver: ${primaryCg.name} (${primaryCg.phone})` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  };
+
+  const handleSendReportToDoctor = () => {
+    const report = buildThreeWayReport();
+    addCareMessage('patient', patientProfile.name, `Sent health & dose update to ${doctorName}.`);
+    openSmsSos(doctorPhone, report, false);
+  };
+
+  const handleSendReportToCaregiver = () => {
+    if (!primaryCg) return;
+    const report = buildThreeWayReport();
+    addCareMessage('caregiver', primaryCg.name, `Synced patient & doctor update with ${primaryCg.name}.`);
+    openSmsSos(primaryCg.phone, report, false);
+  };
+
+  const handlePostCareMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!msgText.trim()) return;
+    const senderName =
+      msgRole === 'doctor'
+        ? doctorName
+        : msgRole === 'caregiver'
+          ? primaryCg?.name || 'Caregiver'
+          : patientProfile.name;
+    addCareMessage(msgRole, senderName, msgText);
+    setMsgText('');
+  };
 
   const handleShareLiveLocationToCaregiver = async (cg: Caregiver) => {
     const live = await fetchLiveLocation();
@@ -279,6 +338,159 @@ export const CaregiverModeView: React.FC = () => {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* DOCTOR ↔ PATIENT ↔ CAREGIVER 3-WAY CONNECTION HUB */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center space-x-2.5">
+            <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
+              <Stethoscope className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                Doctor ↔ Patient ↔ Caregiver Connect
+              </h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Keep attending doctor, patient, and caregiver aligned in one place
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setEditingDoctor((v) => !v)}
+            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center space-x-1 self-start sm:self-auto cursor-pointer"
+          >
+            <Edit3 className="w-3.5 h-3.5" />
+            <span>{editingDoctor ? 'Cancel' : 'Edit Doctor'}</span>
+          </button>
+        </div>
+
+        {editingDoctor ? (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <input
+              type="text"
+              value={docNameInput}
+              onChange={(e) => setDocNameInput(e.target.value)}
+              placeholder="Doctor Name"
+              className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white"
+            />
+            <input
+              type="tel"
+              value={docPhoneInput}
+              onChange={(e) => setDocPhoneInput(e.target.value)}
+              placeholder="Doctor Phone (+91...)"
+              className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                updateDoctorContact(docNameInput, docPhoneInput);
+                setEditingDoctor(false);
+              }}
+              className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs cursor-pointer"
+            >
+              Save Doctor
+            </button>
+          </div>
+        ) : (
+          <div className="p-4 rounded-xl bg-sky-50/60 dark:bg-sky-950/20 border border-sky-200/70 dark:border-sky-800/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-cyan-400">
+                Attending Physician
+              </div>
+              <div className="font-bold text-sm text-slate-900 dark:text-white">{doctorName}</div>
+              <div className="text-xs text-slate-600 dark:text-slate-300">{doctorPhone}</div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`tel:${doctorPhone}`}
+                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center space-x-1 transition"
+              >
+                <PhoneCall className="w-3.5 h-3.5" />
+                <span>Call Doctor</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleSendReportToDoctor}
+                className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs inline-flex items-center space-x-1 transition cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>SMS Update to Doctor</span>
+              </button>
+              {primaryCg && (
+                <button
+                  type="button"
+                  onClick={handleSendReportToCaregiver}
+                  className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs inline-flex items-center space-x-1 transition cursor-pointer"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>Sync to {primaryCg.name.split(' ')[0]}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Shared 3-Way Care Messages */}
+        <div className="space-y-3">
+          <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+            <MessageSquare className="w-3.5 h-3.5 text-sky-500" />
+            <span>Shared Care Notes (Doctor • Patient • Caregiver)</span>
+          </div>
+
+          <form onSubmit={handlePostCareMessage} className="flex flex-col sm:flex-row gap-2">
+            <select
+              value={msgRole}
+              onChange={(e) => setMsgRole(e.target.value as CareMessage['senderRole'])}
+              className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-white"
+            >
+              <option value="patient">Patient</option>
+              <option value="caregiver">Caregiver</option>
+              <option value="doctor">Doctor Note</option>
+            </select>
+            <input
+              type="text"
+              value={msgText}
+              onChange={(e) => setMsgText(e.target.value)}
+              placeholder="Write a note or instruction for doctor / caregiver..."
+              className="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-sky-500"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs cursor-pointer shrink-0"
+            >
+              Post Note
+            </button>
+          </form>
+
+          <div className="max-h-44 overflow-y-auto space-y-2 divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+            {careMessages.map((cm) => (
+              <div key={cm.id} className="pt-2 flex items-start justify-between gap-2">
+                <div className="space-y-0.5">
+                  <div className="flex items-center space-x-1.5">
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                        cm.senderRole === 'doctor'
+                          ? 'bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-cyan-300'
+                          : cm.senderRole === 'caregiver'
+                            ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      {cm.senderRole}
+                    </span>
+                    <span className="font-bold text-slate-800 dark:text-white">{cm.senderName}</span>
+                  </div>
+                  <p className="text-slate-600 dark:text-slate-300">{cm.message}</p>
+                </div>
+                <span className="text-[10px] text-slate-400 shrink-0">{cm.timestamp}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

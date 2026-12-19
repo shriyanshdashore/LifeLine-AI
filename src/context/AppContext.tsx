@@ -10,6 +10,7 @@ import {
   AuditLog,
   DoseStatus,
   DoseHistoryEntry,
+  CareMessage,
   AuthUser,
 } from '../types';
 import {
@@ -87,6 +88,9 @@ interface AppContextType {
   addUserProfile: (profile: { name: string; age: number; gender: string; bloodGroup: string; allergies?: string[]; userConditions?: string[] }) => void;
   switchUserProfile: (userId: string) => void;
   deleteUserProfile: (userId: string) => void;
+  careMessages: CareMessage[];
+  addCareMessage: (senderRole: CareMessage['senderRole'], senderName: string, message: string) => void;
+  updateDoctorContact: (doctorName: string, doctorPhone: string) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -189,6 +193,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [lastScheduleResetDate, setLastScheduleResetDate] = useState<string>(
     saved?.lastScheduleResetDate || todayDateStr
+  );
+
+  const defaultCareMessages: CareMessage[] = [
+    {
+      id: 'cm-1',
+      senderRole: 'doctor',
+      senderName: initialPatientProfile.physicianName || 'Dr. Anita Desai, MD',
+      message: 'Continue Metformin 500 mg & Telma 40 daily. Caregiver to monitor morning glucose.',
+      timestamp: '09:15 AM',
+    },
+    {
+      id: 'cm-2',
+      senderRole: 'caregiver',
+      senderName: 'Amit Sharma (Son)',
+      message: 'Confirmed morning medicines taken on time. Refill stock is ready.',
+      timestamp: '09:30 AM',
+    },
+  ];
+
+  const [careMessages, setCareMessages] = useState<CareMessage[]>(
+    saved?.careMessages && Array.isArray(saved.careMessages) ? saved.careMessages : defaultCareMessages
   );
 
   const [elderlyMode, setElderlyMode] = useState<boolean>(false);
@@ -322,6 +347,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           auditLogs,
           doseHistory,
           lastScheduleResetDate,
+          careMessages,
           currentUser,
           isAuthenticated,
           darkMode,
@@ -330,7 +356,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (e) {
       console.warn('Storage sync error', e);
     }
-  }, [usersList, patientProfile, medications, schedule, safetyAlerts, caregivers, primaryCaregiverId, prescriptions, notifications, auditLogs, doseHistory, lastScheduleResetDate, currentUser, isAuthenticated, darkMode]);
+  }, [usersList, patientProfile, medications, schedule, safetyAlerts, caregivers, primaryCaregiverId, prescriptions, notifications, auditLogs, doseHistory, lastScheduleResetDate, careMessages, currentUser, isAuthenticated, darkMode]);
 
   // 24-Hour Daily Dose Reset: archives previous day's taken/skipped doses & resets daily slots
   useEffect(() => {
@@ -1021,6 +1047,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const addCareMessage = (
+    senderRole: CareMessage['senderRole'],
+    senderName: string,
+    message: string
+  ) => {
+    const trimmed = message.trim();
+    if (!trimmed) return;
+    const item: CareMessage = {
+      id: `cm-${Date.now()}`,
+      senderRole,
+      senderName,
+      message: trimmed,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+    setCareMessages((prev) => [item, ...prev].slice(0, 50));
+    addNotification(
+      `💬 Care Update (${senderRole === 'doctor' ? 'Doctor' : senderRole === 'caregiver' ? 'Caregiver' : 'Patient'})`,
+      `${senderName}: ${trimmed}`,
+      'system'
+    );
+  };
+
+  const updateDoctorContact = (doctorName: string, doctorPhone: string) => {
+    setPatientProfile((prev) => ({
+      ...prev,
+      physicianName: doctorName.trim() || prev.physicianName,
+      physicianPhone: doctorPhone.trim() || prev.physicianPhone,
+    }));
+    addNotification('🩺 Doctor Updated', `Connected doctor set to ${doctorName.trim()}.`, 'system');
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -1030,6 +1087,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addUserProfile,
         switchUserProfile,
         deleteUserProfile,
+        careMessages,
+        addCareMessage,
+        updateDoctorContact,
         medications,
         schedule,
         safetyAlerts,

@@ -153,6 +153,14 @@ export interface AuditLog {
   actor: 'patient' | 'caregiver' | 'system';
 }
 
+export interface CareMessage {
+  id: string;
+  senderRole: 'patient' | 'caregiver' | 'doctor';
+  senderName: string;
+  message: string;
+  timestamp: string;
+}
+
 export interface PrescriptionDiff {
   continued: Medication[];
   added: Medication[];
