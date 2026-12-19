@@ -15,7 +15,7 @@ import {
   Eye,
   X,
 } from 'lucide-react';
-import { playAlertChime } from '../../services/speechAssistant';
+import { ringMedicineBellAndSpeak } from '../../services/speechAssistant';
 import { getPillVisualSpec, PillVisualSpec } from '../../services/pillVisuals';
 import { getNextScheduledDose } from '../../services/reminderScheduler';
 import { ScheduleSlot } from '../../types';
@@ -150,16 +150,21 @@ export const ScheduleTimelineView: React.FC = () => {
     return s.period === activeTabPeriod;
   });
 
-  // Test Reminder Simulation (Requirement #10 & Demo Step 6)
+  // Test Reminder Simulation (rings 3-strike bell + speaks "Take your medicine!")
   const handleTriggerSimulatedReminder = () => {
-    playAlertChime('reminder');
+    const simTarget = schedule.find((s) => s.status !== 'taken' && s.status !== 'skipped') || schedule[0];
+    ringMedicineBellAndSpeak(
+      simTarget?.medicationName || 'Glimepiride',
+      simTarget?.strength || '1 mg',
+      simTarget?.dosage || '1 tablet'
+    );
     setReminderSimulated(true);
     addNotification(
-      '🔔 Medicine Reminder: Glimepiride 1 mg',
-      'It is time to take your evening dose of Glimepiride 1 mg with your dinner.',
+      `🔔 Take Your Medicine: ${simTarget?.medicationName || 'Glimepiride'}`,
+      `It is time to take ${simTarget?.dosage || '1 tablet'} (${simTarget?.strength || '1 mg'}).`,
       'reminder'
     );
-    setTimeout(() => setReminderSimulated(false), 5000);
+    setTimeout(() => setReminderSimulated(false), 8000);
   };
 
   return (

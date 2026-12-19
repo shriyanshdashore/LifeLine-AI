@@ -38,23 +38,30 @@ export function playAlertChime(type: 'reminder' | 'panic' | 'success') {
       osc.start(now);
       osc.stop(now + 1.1);
     } else if (type === 'reminder') {
-      // Gentle two-tone chime
-      const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc1.type = 'sine';
-      osc2.type = 'sine';
-      osc1.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
-      osc2.frequency.setValueAtTime(659.25, ctx.currentTime + 0.15); // E5
-      gain.gain.setValueAtTime(0.2, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
-      osc1.connect(gain);
-      osc2.connect(gain);
-      gain.connect(ctx.destination);
-      osc1.start();
-      osc1.stop(ctx.currentTime + 0.15);
-      osc2.start(ctx.currentTime + 0.15);
-      osc2.stop(ctx.currentTime + 0.45);
+      // Clear 3-strike metallic bell chime (Ding-Ding-Ding!)
+      const now = ctx.currentTime;
+      const bellStrikes = [0, 0.35, 0.7];
+      bellStrikes.forEach((offset) => {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc1.type = 'sine';
+        osc2.type = 'triangle';
+        osc1.frequency.setValueAtTime(1046.5, now + offset); // C6 bell fundamental
+        osc2.frequency.setValueAtTime(1567.98, now + offset); // G6 harmonic overtone
+
+        gain.gain.setValueAtTime(0.001, now + offset);
+        gain.gain.linearRampToValueAtTime(0.32, now + offset + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.55);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+        osc1.start(now + offset);
+        osc2.start(now + offset);
+        osc1.stop(now + offset + 0.58);
+        osc2.stop(now + offset + 0.58);
+      });
     } else {
       // Success pleasant chord
       const osc = ctx.createOscillator();
@@ -92,6 +99,17 @@ export function speakText(text: string, lang: Language = 'en') {
   }
 
   window.speechSynthesis.speak(utterance);
+}
+
+/**
+ * Rings a clear 3-strike medicine bell and speaks "Take your medicine!" aloud.
+ */
+export function ringMedicineBellAndSpeak(medicationName: string, strength: string = '', dosage: string = '') {
+  playAlertChime('reminder');
+  const details = [medicationName, strength, dosage].filter(Boolean).join(', ');
+  setTimeout(() => {
+    speakText(`Take your medicine! It is time to take ${details}.`, 'en');
+  }, 950);
 }
 
 /**

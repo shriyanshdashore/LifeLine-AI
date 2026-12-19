@@ -24,7 +24,7 @@ import {
 } from '../data/mockData';
 import { evaluateMedicationSafety } from '../services/safetyEngine';
 import { ExtractedMedicationDraft, convertDraftsToMedications } from '../services/aiScanner';
-import { playAlertChime } from '../services/speechAssistant';
+import { playAlertChime, ringMedicineBellAndSpeak } from '../services/speechAssistant';
 import { parseScheduledTimeToday, buildMissedDoseSms } from '../services/reminderScheduler';
 import { openSmsSos } from '../services/locationService';
 import confetti from 'canvas-confetti';
@@ -658,11 +658,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (nowMs >= snoozeDeadline) {
             delete snoozeUntilRef.current[slot.id];
             lastRemindedAtRef.current[slot.id] = nowMs;
-            playAlertChime('reminder');
+            ringMedicineBellAndSpeak(slot.medicationName, slot.strength, slot.dosage);
             setActiveReminderSlot(slot);
             addNotification(
-              `🔔 Snooze Ended: ${slot.medicationName}`,
-              `Time to take ${slot.medicationName} (${slot.strength}) — ${slot.dosage}.`,
+              `🔔 Take Your Medicine: ${slot.medicationName}`,
+              `Snooze ended — Take ${slot.medicationName} (${slot.strength}) — ${slot.dosage}.`,
               'reminder'
             );
           }
@@ -675,13 +675,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const diffMs = nowMs - scheduledAt.getTime();
         const lastReminded = lastRemindedAtRef.current[slot.id] || 0;
 
-        // 2. Persistent Reminder: repeats every 60s up to 4 hours until patient marks Taken/Skipped!
+        // 2. Persistent Reminder: rings bell + speaks "Take your medicine!" every 60s until Taken/Skipped
         if (diffMs >= 0 && diffMs <= 4 * 60 * 60 * 1000 && nowMs - lastReminded >= 60 * 1000) {
           lastRemindedAtRef.current[slot.id] = nowMs;
-          playAlertChime('reminder');
+          ringMedicineBellAndSpeak(slot.medicationName, slot.strength, slot.dosage);
           setActiveReminderSlot(slot);
           addNotification(
-            `⏰ Medicine Time: ${slot.medicationName}`,
+            `🔔 Take Your Medicine: ${slot.medicationName}`,
             `Scheduled for ${slot.scheduledTime}: Take ${slot.dosage} (${slot.strength}).`,
             'reminder'
           );
