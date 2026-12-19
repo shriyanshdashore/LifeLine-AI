@@ -50,16 +50,6 @@ export function buildCaregiverSosMessage(params: {
 }
 
 /**
- * Opens WhatsApp / WhatsApp Web with a pre-filled SOS message + live GPS link.
- */
-export function openWhatsAppSos(phone: string, message: string): void {
-  const digits = phone.replace(/[^\d]/g, '');
-  const formatted = digits.length === 10 ? `91${digits}` : digits;
-  const url = `https://wa.me/${formatted}?text=${encodeURIComponent(message)}`;
-  window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-/**
  * Opens the device SMS app with a pre-filled SOS message + live GPS link.
  */
 export function openSmsSos(phone: string, message: string): void {

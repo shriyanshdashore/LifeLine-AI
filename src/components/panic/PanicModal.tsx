@@ -24,7 +24,6 @@ import {
   fetchLiveLocation,
   buildGoogleMapsUrl,
   buildCaregiverSosMessage,
-  openWhatsAppSos,
   openSmsSos,
 } from '../../services/locationService';
 import { fetchNearbyHospitals, NearbyHospital } from '../../services/hospitalService';
@@ -132,26 +131,6 @@ export const PanicModal: React.FC = () => {
       reason: `🚨 PANIC SOS triggered! Needs immediate assistance.`,
     });
 
-  const handleSendWhatsAppSos = () => {
-    const msg = getCurrentSosMessage();
-    openWhatsAppSos(primaryContact.phone, msg);
-    addNotification(
-      '💬 WhatsApp SOS + Live Location',
-      `Opened WhatsApp message with live Google Maps pin for ${primaryContact.name}.`,
-      'panic'
-    );
-  };
-
-  const handleSendSmsSos = () => {
-    const msg = getCurrentSosMessage();
-    addNotification(
-      '✉️ SMS SOS + Live Location',
-      `Opened SMS alert with live Google Maps pin for ${primaryContact.name}.`,
-      'panic'
-    );
-    openSmsSos(primaryContact.phone, msg);
-  };
-
   const handleSosAllToCaregiver = () => {
     const msg = getCurrentSosMessage();
     try {
@@ -162,16 +141,13 @@ export const PanicModal: React.FC = () => {
     setCaregiverStatus('calling');
     addNotification(
       '🚨 ALL-IN-ONE SOS SENT',
-      `WhatsApp + SMS + Live GPS + Phone Call triggered for ${primaryContact.name} (${primaryContact.phone}).`,
+      `SMS + Live GPS + Phone Call triggered for ${primaryContact.name} (${primaryContact.phone}).`,
       'panic'
     );
-    openWhatsAppSos(primaryContact.phone, msg);
-    setTimeout(() => {
-      openSmsSos(primaryContact.phone, msg);
-    }, 350);
+    openSmsSos(primaryContact.phone, msg);
     setTimeout(() => {
       window.location.href = `tel:${primaryContact.phone}`;
-    }, 900);
+    }, 650);
   };
 
   const handleDualCallBoth = () => {
@@ -283,24 +259,22 @@ export const PanicModal: React.FC = () => {
                   <span>📞 Call {primaryContact.relation} ({primaryContact.phone})</span>
                 </button>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSendWhatsAppSos}
-                    className="py-2 px-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 font-bold text-[11px] flex items-center justify-center space-x-1 transition cursor-pointer"
-                  >
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    <span>WhatsApp + GPS</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSendSmsSos}
-                    className="py-2 px-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-900/40 text-sky-800 dark:text-cyan-300 border border-sky-300 dark:border-cyan-700 font-bold text-[11px] flex items-center justify-center space-x-1 transition cursor-pointer"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>SMS + GPS</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const msg = getCurrentSosMessage();
+                    addNotification(
+                      '✉️ SMS SOS + Live Location',
+                      `Opened SMS alert with live Google Maps pin for ${primaryContact.name}.`,
+                      'panic'
+                    );
+                    openSmsSos(primaryContact.phone, msg);
+                  }}
+                  className="w-full py-2 px-3 rounded-xl bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-900/40 text-sky-800 dark:text-cyan-300 border border-sky-300 dark:border-cyan-700 font-bold text-xs flex items-center justify-center space-x-1.5 transition cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>✉️ Send SMS + Live GPS</span>
+                </button>
 
                 <button
                   type="button"
@@ -308,7 +282,7 @@ export const PanicModal: React.FC = () => {
                   className="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-black text-[11px] flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 transition cursor-pointer"
                 >
                   <Radio className="w-3.5 h-3.5 animate-pulse" />
-                  <span>🚨 SEND ALL: Call + SMS + WhatsApp + GPS</span>
+                  <span>🚨 SEND ALL: Call + SMS + Live GPS</span>
                 </button>
               </div>
             </div>
@@ -339,15 +313,15 @@ export const PanicModal: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black uppercase tracking-wider text-sky-900 dark:text-cyan-300 flex items-center space-x-1.5">
                   <Hospital className="w-4 h-4 text-sky-600 dark:text-cyan-400" />
-                  <span>Nearby Hospitals & ER Availability</span>
+                  <span>Hospitals within 5 km ({nearbyHospitals.length})</span>
                 </span>
                 <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                   {nearbyHospitals[0].bedsAvailable} Beds • {nearbyHospitals[0].icuBeds} ICU
                 </span>
               </div>
 
-              <div className="space-y-1.5 max-h-36 overflow-y-auto">
-                {nearbyHospitals.slice(0, 3).map((h) => (
+              <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                {nearbyHospitals.map((h) => (
                   <div
                     key={h.id}
                     className="p-2.5 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2 text-xs"

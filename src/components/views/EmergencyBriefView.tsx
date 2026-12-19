@@ -403,7 +403,7 @@ Location: ${
               <div className="flex items-center space-x-2">
                 <Hospital className="w-4 h-4 text-sky-600 dark:text-cyan-400" />
                 <span className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                  Nearby Hospitals & ER Availability ({hospitals.length})
+                  Hospitals within 5 km & ER Availability ({hospitals.length})
                 </span>
               </div>
               <button

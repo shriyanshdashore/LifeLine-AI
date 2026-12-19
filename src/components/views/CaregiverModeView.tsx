@@ -15,7 +15,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { Caregiver } from '../../types';
-import { fetchLiveLocation, buildCaregiverSosMessage, openWhatsAppSos } from '../../services/locationService';
+import { fetchLiveLocation, buildCaregiverSosMessage, openSmsSos } from '../../services/locationService';
 
 export const CaregiverModeView: React.FC = () => {
   const {
@@ -59,8 +59,8 @@ export const CaregiverModeView: React.FC = () => {
       lng,
       reason: `📍 Live Status & Location Update from ${patientProfile.name}`,
     });
-    openWhatsAppSos(cg.phone, msg);
-    addNotification('📍 Live Location Shared', `Sent WhatsApp message + GPS pin to ${cg.name}.`, 'system');
+    addNotification('📍 SMS + Live Location', `Opened SMS with live GPS pin for ${cg.name}.`, 'system');
+    openSmsSos(cg.phone, msg);
   };
 
   const primaryPhone =
@@ -270,10 +270,10 @@ export const CaregiverModeView: React.FC = () => {
                     type="button"
                     onClick={() => handleShareLiveLocationToCaregiver(cg)}
                     className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold inline-flex items-center space-x-1 transition cursor-pointer"
-                    title="Send WhatsApp message with Live GPS Location"
+                    title="Send SMS with Live GPS Location"
                   >
                     <MapPin className="w-3 h-3" />
-                    <span>Msg + GPS</span>
+                    <span>SMS + GPS</span>
                   </button>
                   <a
                     href={`tel:${cg.phone}`}

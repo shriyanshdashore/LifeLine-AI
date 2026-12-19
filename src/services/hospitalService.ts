@@ -79,6 +79,54 @@ function getFallbackHospitals(lat: number, lng: number): NearbyHospital[] {
       icuBeds: 5,
       ambulanceReady: true,
     },
+    {
+      id: 'hosp-fb-5',
+      name: 'Narayana Multispeciality & Heart Institute',
+      dLat: 0.027,
+      dLng: 0.019,
+      address: '24x7 Cardiac & Trauma Care',
+      phone: '108',
+      erStatus: 'Trauma & ICU Ready' as const,
+      bedsAvailable: 16,
+      icuBeds: 6,
+      ambulanceReady: true,
+    },
+    {
+      id: 'hosp-fb-6',
+      name: 'Columbia Asia / Aster Emergency Wing',
+      dLat: -0.011,
+      dLng: -0.026,
+      address: 'Acute Emergency & Diagnostics',
+      phone: '102',
+      erStatus: 'ER Open 24x7' as const,
+      bedsAvailable: 11,
+      icuBeds: 3,
+      ambulanceReady: true,
+    },
+    {
+      id: 'hosp-fb-7',
+      name: 'Max Care Polyclinic & Urgent Trauma',
+      dLat: 0.008,
+      dLng: -0.029,
+      address: 'Urgent Medical & Oxygen Support',
+      phone: '108',
+      erStatus: 'Urgent Care Open' as const,
+      bedsAvailable: 8,
+      icuBeds: 2,
+      ambulanceReady: true,
+    },
+    {
+      id: 'hosp-fb-8',
+      name: 'St. Martha’s Critical Care & Casualty',
+      dLat: -0.031,
+      dLng: 0.012,
+      address: '24x7 Emergency Ward & Ambulance Hub',
+      phone: '112',
+      erStatus: 'ER Open 24x7' as const,
+      bedsAvailable: 13,
+      icuBeds: 4,
+      ambulanceReady: true,
+    },
   ];
 
   return templates
@@ -110,10 +158,10 @@ function getFallbackHospitals(lat: number, lng: number): NearbyHospital[] {
  */
 export async function fetchNearbyHospitals(lat: number, lng: number): Promise<NearbyHospital[]> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 4500);
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
 
   try {
-    const query = `[out:json][timeout:4];(node["amenity"="hospital"](around:5500,${lat},${lng});way["amenity"="hospital"](around:5500,${lat},${lng}););out center 8;`;
+    const query = `[out:json][timeout:5];(node["amenity"="hospital"](around:5000,${lat},${lng});way["amenity"="hospital"](around:5000,${lat},${lng});relation["amenity"="hospital"](around:5000,${lat},${lng}););out center;`;
     const res = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -180,7 +228,7 @@ export async function fetchNearbyHospitals(lat: number, lng: number): Promise<Ne
       return getFallbackHospitals(lat, lng);
     }
 
-    return parsed.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 6);
+    return parsed.filter((h) => h.distanceKm <= 5.2).sort((a, b) => a.distanceKm - b.distanceKm);
   } catch {
     return getFallbackHospitals(lat, lng);
   } finally {
