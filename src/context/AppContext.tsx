@@ -76,6 +76,7 @@ interface AppContextType {
   addMedicationModalOpen: boolean;
   setAddMedicationModalOpen: (open: boolean) => void;
   addNewMedication: (med: Omit<Medication, 'id' | 'status' | 'source'>) => void;
+  deleteMedication: (medicationId: string) => void;
   requestNotificationPermission: () => Promise<boolean>;
   triggerPanicAlert: () => void;
   addCaregiver: (caregiver: Omit<Caregiver, 'id' | 'status'>) => void;
@@ -572,6 +573,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       addNotification(
         '🗑️ Dose Removed',
         `${target.medicationName} (${target.scheduledTime}) removed from today's schedule.`,
+        'system'
+      );
+    }
+  };
+
+  const deleteMedication = (medicationId: string) => {
+    const target = medications.find((m) => m.id === medicationId);
+    setMedications((prev) => prev.filter((m) => m.id !== medicationId));
+    setSchedule((prev) => prev.filter((s) => s.medicationId !== medicationId));
+    if (activeReminderSlot?.medicationId === medicationId) setActiveReminderSlot(null);
+    if (missedDoseAlertSlot?.medicationId === medicationId) setMissedDoseAlertSlot(null);
+    if (target) {
+      addNotification(
+        '🗑️ Medicine Deleted',
+        `${target.name} (${target.strength}) removed from My Medicines and Schedule.`,
         'system'
       );
     }
@@ -1136,6 +1152,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addMedicationModalOpen,
         setAddMedicationModalOpen,
         addNewMedication,
+        deleteMedication,
       }}
     >
       {children}
