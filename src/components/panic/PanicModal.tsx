@@ -140,13 +140,16 @@ export const PanicModal: React.FC = () => {
     }
     setCaregiverStatus('calling');
     addNotification(
-      '🚨 ALL-IN-ONE SOS SENT',
-      `Phone Call + SMS + Live GPS triggered for ${primaryContact.name} (${primaryContact.phone}).`,
+      '🚨 CALL + SMS + GPS TRIGGERED',
+      `Dialing ${primaryContact.name} (${primaryContact.phone}) first, then opening SMS + Live GPS.`,
       'panic'
     );
-    // Trigger SMS via anchor first so it doesn't hijack current window, then synchronously dial tel:
-    openSmsSos(primaryContact.phone, msg, true);
+    // Fire Phone Call FIRST synchronously so browser never blocks tel:
     window.location.href = `tel:${primaryContact.phone}`;
+    // Trigger SMS + Live GPS right after dialer launches
+    setTimeout(() => {
+      openSmsSos(primaryContact.phone, msg, true);
+    }, 1200);
   };
 
   const handleDualCallBoth = () => {
