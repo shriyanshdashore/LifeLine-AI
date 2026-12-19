@@ -233,9 +233,10 @@ export const Header: React.FC = () => {
 
             {/* HIGH VISIBILITY PANIC BUTTON (CALLS 112 & CAREGIVER) */}
             <button
+              type="button"
               onClick={triggerPanicAlert}
               title="Emergency SOS: Calls 112 & alerts Caregiver"
-              className="relative bg-red-600 hover:bg-red-700 text-white font-black px-3.5 py-1.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-sm active:scale-95 transition shrink-0 overflow-hidden"
+              className="relative bg-red-600 hover:bg-red-700 text-white font-black px-3.5 py-1.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-sm active:scale-95 transition shrink-0 overflow-hidden cursor-pointer"
             >
               <span className="absolute -inset-1 rounded-xl bg-red-500/50 animate-sonar-ring pointer-events-none" />
               <AlertTriangle className="w-3.5 h-3.5 text-white relative z-10 animate-pulse" />

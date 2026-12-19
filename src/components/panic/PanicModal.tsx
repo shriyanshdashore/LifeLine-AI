@@ -167,8 +167,8 @@ export const PanicModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-red-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border-4 border-red-500 overflow-hidden text-center my-4">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-red-950/85 backdrop-blur-md flex items-start justify-center p-3 sm:p-6 animate-in fade-in">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border-4 border-red-500 overflow-hidden text-center my-auto">
         {/* Header Ribbon */}
         <div className="bg-red-600 text-white p-5 sm:p-7 flex flex-col items-center relative">
           <button

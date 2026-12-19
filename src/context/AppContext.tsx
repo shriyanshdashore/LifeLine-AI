@@ -52,6 +52,7 @@ interface AppContextType {
   
   // Actions
   markDose: (slotId: string, status: DoseStatus) => void;
+  removeScheduleSlot: (slotId: string) => void;
   escalateMissedDose: (slotId: string, autoTriggered?: boolean) => void;
   activeReminderSlot: ScheduleSlot | null;
   dismissActiveReminder: () => void;
@@ -530,6 +531,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         '⏳ Reminder Snoozed',
         `We will remind you about ${slot.medicationName} in 15 minutes.`,
         'reminder'
+      );
+    }
+  };
+
+  const removeScheduleSlot = (slotId: string) => {
+    const target = schedule.find((s) => s.id === slotId);
+    setSchedule((prev) => prev.filter((s) => s.id !== slotId));
+    if (activeReminderSlot?.id === slotId) setActiveReminderSlot(null);
+    if (missedDoseAlertSlot?.id === slotId) setMissedDoseAlertSlot(null);
+    delete snoozeUntilRef.current[slotId];
+    delete lastRemindedAtRef.current[slotId];
+    if (target) {
+      addNotification(
+        '🗑️ Dose Removed',
+        `${target.medicationName} (${target.scheduledTime}) removed from today's schedule.`,
+        'system'
       );
     }
   };
@@ -1019,6 +1036,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         nextDemoStep,
         prevDemoStep,
         markDose,
+        removeScheduleSlot,
         escalateMissedDose,
         activeReminderSlot,
         dismissActiveReminder,

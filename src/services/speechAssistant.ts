@@ -102,13 +102,13 @@ export function speakText(text: string, lang: Language = 'en') {
 }
 
 /**
- * Rings a clear 3-strike medicine bell and speaks "Take your medicine!" aloud.
+ * Rings a clear 3-strike medicine bell and speaks in Hindi that it's time to take medicine.
  */
 export function ringMedicineBellAndSpeak(medicationName: string, strength: string = '', dosage: string = '') {
   playAlertChime('reminder');
   const details = [medicationName, strength, dosage].filter(Boolean).join(', ');
   setTimeout(() => {
-    speakText(`Take your medicine! It is time to take ${details}.`, 'en');
+    speakText(`आपका दवा लेने का समय हो गया है। कृपया ${details} लें।`, 'hi');
   }, 950);
 }
 

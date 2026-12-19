@@ -14,6 +14,7 @@ import {
   Plus,
   Eye,
   X,
+  Trash2,
 } from 'lucide-react';
 import { ringMedicineBellAndSpeak } from '../../services/speechAssistant';
 import { getPillVisualSpec, PillVisualSpec } from '../../services/pillVisuals';
@@ -116,6 +117,7 @@ export const ScheduleTimelineView: React.FC = () => {
   const {
     schedule,
     markDose,
+    removeScheduleSlot,
     escalateMissedDose,
     caregivers,
     addNotification,
@@ -447,6 +449,16 @@ export const ScheduleTimelineView: React.FC = () => {
                     )}
                   </>
                 )}
+
+                {/* Remove Dose */}
+                <button
+                  type="button"
+                  onClick={() => removeScheduleSlot(slot.id)}
+                  title="Remove this scheduled dose"
+                  className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
             </div>
           );
