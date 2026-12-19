@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { LifeLineLogo } from '../common/LifeLineLogo';
+import { getAppStrings } from '../../services/i18n';
 import {
   AlertTriangle,
   Bell,
@@ -23,6 +24,7 @@ import {
 export const Header: React.FC = () => {
   const {
     patientProfile,
+    setPatientProfile,
     currentUser,
     logout,
     notifications,
@@ -39,10 +41,23 @@ export const Header: React.FC = () => {
     setDemoWalkthroughStep,
     nextDemoStep,
     setActiveTab,
+    addNotification,
   } = useApp();
 
   const [showNotifications, setShowNotifications] = useState(false);
   const unreadCount = notifications.filter((n) => !n.read).length;
+  const isHindi = patientProfile.preferredLanguage === 'hi';
+  const t = getAppStrings(patientProfile.preferredLanguage);
+
+  const toggleLanguage = () => {
+    const nextLang = isHindi ? 'en' : 'hi';
+    setPatientProfile((prev) => ({ ...prev, preferredLanguage: nextLang }));
+    addNotification(
+      nextLang === 'hi' ? '🌐 भाषा: हिंदी' : '🌐 Language: English',
+      nextLang === 'hi' ? 'ऐप की भाषा हिंदी में बदल दी गई है।' : 'App language switched to English.',
+      'system'
+    );
+  };
 
   return (
     <header className="sticky top-0 z-40 bg-white/80 dark:bg-[#080e18]/80 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80 transition-colors">
@@ -62,7 +77,7 @@ export const Header: React.FC = () => {
               onClick={() => setActiveTab('dashboard')}
               className="hidden lg:inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
             >
-              Dashboard
+              {t.header.dashboard}
             </button>
           </div>
 
@@ -102,10 +117,24 @@ export const Header: React.FC = () => {
             <button
               onClick={() => setAddMedicationModalOpen(true)}
               className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 shadow-xs transition active:scale-95"
-              title="Add New Medicine"
+              title={t.header.addMed}
             >
               <Plus className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Add Med</span>
+              <span className="hidden sm:inline">{t.header.addMed}</span>
+            </button>
+
+            {/* Language Toggle (English / हिंदी) */}
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              title={t.header.langToggleTitle}
+              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                isHindi
+                  ? 'bg-sky-100 dark:bg-cyan-950/70 border-sky-300 dark:border-cyan-700 text-sky-900 dark:text-cyan-200'
+                  : 'bg-slate-100/80 dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700'
+              }`}
+            >
+              {isHindi ? 'हिंदी' : 'EN / हिं'}
             </button>
 
             {/* MINIMAL THEME TOGGLE (Clean Single Icon) */}

@@ -602,12 +602,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     playAlertChime('panic');
     setPanicModalOpen(true);
 
-    const activeCaregiver = caregivers.find((c) => c.notifyOnPanic) || caregivers[0];
-    const primaryContact = activeCaregiver
-      ? { name: activeCaregiver.name, relation: activeCaregiver.relation, phone: activeCaregiver.phone }
-      : patientProfile.emergencyContacts.find((c) => c.isPrimary) ||
-        patientProfile.emergencyContacts[0] ||
-        { name: 'Amit Sharma', relation: 'Son', phone: '+91 98765 43210' };
+    const primaryEc =
+      patientProfile.emergencyContacts.find((c) => c.isPrimary) ||
+      patientProfile.emergencyContacts[0];
+    const matchedCg =
+      (primaryEc && caregivers.find((c) => c.phone === primaryEc.phone || c.id === primaryEc.id)) ||
+      caregivers.find((c) => c.notifyOnPanic) ||
+      caregivers[0];
+    const primaryContact = primaryEc
+      ? { name: primaryEc.name, relation: primaryEc.relation, phone: primaryEc.phone }
+      : matchedCg
+        ? { name: matchedCg.name, relation: matchedCg.relation, phone: matchedCg.phone }
+        : { name: 'Amit Sharma', relation: 'Son', phone: '+91 98765 43210' };
 
     // Trigger direct emergency call to 112 on device
     try {
@@ -669,22 +675,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const setPrimaryPanicCaregiver = (caregiverId: string) => {
+    const chosen = caregivers.find((c) => c.id === caregiverId);
     setCaregivers((prev) =>
       prev.map((c) => ({
         ...c,
-        notifyOnPanic: c.id === caregiverId ? true : c.notifyOnPanic,
+        notifyOnPanic: c.id === caregiverId,
       }))
     );
-    const chosen = caregivers.find((c) => c.id === caregiverId);
     if (chosen) {
       setPatientProfile((prev) => {
-        const exists = prev.emergencyContacts.some((ec) => ec.phone === chosen.phone);
-        const updatedContacts = exists
-          ? prev.emergencyContacts.map((ec) => ({ ...ec, isPrimary: ec.phone === chosen.phone }))
-          : [
-              { id: chosen.id, name: chosen.name, relation: chosen.relation, phone: chosen.phone, isPrimary: true },
-              ...prev.emergencyContacts.map((ec) => ({ ...ec, isPrimary: false })),
-            ];
+        const filtered = prev.emergencyContacts.filter(
+          (ec) => ec.id !== chosen.id && ec.phone !== chosen.phone
+        );
+        const updatedContacts = [
+          { id: chosen.id, name: chosen.name, relation: chosen.relation, phone: chosen.phone, isPrimary: true },
+          ...filtered.map((ec) => ({ ...ec, isPrimary: false })),
+        ];
         return { ...prev, emergencyContacts: updatedContacts };
       });
       addNotification('🚨 PANIC Primary Updated', `${chosen.name} (${chosen.phone}) is now primary for PANIC calls.`, 'system');
