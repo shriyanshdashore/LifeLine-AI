@@ -12,8 +12,10 @@ import {
   Clock,
   Sparkles,
   Trash2,
+  MapPin,
 } from 'lucide-react';
 import { Caregiver } from '../../types';
+import { fetchLiveLocation, buildCaregiverSosMessage, openWhatsAppSos } from '../../services/locationService';
 
 export const CaregiverModeView: React.FC = () => {
   const {
@@ -24,8 +26,42 @@ export const CaregiverModeView: React.FC = () => {
     schedule,
     safetyAlerts,
     patientProfile,
+    setPatientProfile,
     elderlyMode,
+    addNotification,
   } = useApp();
+
+  const handleShareLiveLocationToCaregiver = async (cg: Caregiver) => {
+    const live = await fetchLiveLocation();
+    const lat = live.ok ? live.lat : patientProfile.lastKnownLocation?.lat;
+    const lng = live.ok ? live.lng : patientProfile.lastKnownLocation?.lng;
+    const address = live.ok ? live.address : patientProfile.lastKnownLocation?.address;
+
+    if (live.ok) {
+      setPatientProfile((prev) => ({
+        ...prev,
+        lastKnownLocation: {
+          address: live.address,
+          lat: live.lat,
+          lng: live.lng,
+          timestamp: live.timestamp,
+        },
+      }));
+    }
+
+    const msg = buildCaregiverSosMessage({
+      patientName: patientProfile.name,
+      age: patientProfile.age,
+      bloodGroup: patientProfile.bloodGroup,
+      allergies: patientProfile.allergies,
+      address,
+      lat,
+      lng,
+      reason: `📍 Live Status & Location Update from ${patientProfile.name}`,
+    });
+    openWhatsAppSos(cg.phone, msg);
+    addNotification('📍 Live Location Shared', `Sent WhatsApp message + GPS pin to ${cg.name}.`, 'system');
+  };
 
   const primaryPhone =
     patientProfile.emergencyContacts.find((c) => c.isPrimary)?.phone ||
@@ -229,13 +265,24 @@ export const CaregiverModeView: React.FC = () => {
                   )}
                 </div>
 
-                <a
-                  href={`tel:${cg.phone}`}
-                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center space-x-1 transition"
-                >
-                  <PhoneCall className="w-3 h-3" />
-                  <span>Call</span>
-                </a>
+                <div className="flex items-center space-x-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleShareLiveLocationToCaregiver(cg)}
+                    className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold inline-flex items-center space-x-1 transition cursor-pointer"
+                    title="Send WhatsApp message with Live GPS Location"
+                  >
+                    <MapPin className="w-3 h-3" />
+                    <span>Msg + GPS</span>
+                  </button>
+                  <a
+                    href={`tel:${cg.phone}`}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center space-x-1 transition"
+                  >
+                    <PhoneCall className="w-3 h-3" />
+                    <span>Call</span>
+                  </a>
+                </div>
               </div>
             </div>
           ))}

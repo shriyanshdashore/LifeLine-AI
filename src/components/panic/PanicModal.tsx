@@ -14,9 +14,17 @@ import {
   CheckCircle2,
   Users,
   Radio,
+  MessageSquare,
+  Send,
 } from 'lucide-react';
 import { playAlertChime } from '../../services/speechAssistant';
-import { fetchLiveLocation, buildGoogleMapsUrl } from '../../services/locationService';
+import {
+  fetchLiveLocation,
+  buildGoogleMapsUrl,
+  buildCaregiverSosMessage,
+  openWhatsAppSos,
+  openSmsSos,
+} from '../../services/locationService';
 
 export const PanicModal: React.FC = () => {
   const {
@@ -98,6 +106,38 @@ export const PanicModal: React.FC = () => {
       'panic'
     );
     window.location.href = `tel:${primaryContact.phone}`;
+  };
+
+  const getCurrentSosMessage = () =>
+    buildCaregiverSosMessage({
+      patientName: patientProfile.name,
+      age: patientProfile.age,
+      bloodGroup: patientProfile.bloodGroup,
+      allergies: patientProfile.allergies,
+      address: patientProfile.lastKnownLocation?.address,
+      lat: patientProfile.lastKnownLocation?.lat,
+      lng: patientProfile.lastKnownLocation?.lng,
+      reason: `🚨 PANIC SOS triggered! Needs immediate assistance.`,
+    });
+
+  const handleSendWhatsAppSos = () => {
+    const msg = getCurrentSosMessage();
+    openWhatsAppSos(primaryContact.phone, msg);
+    addNotification(
+      '💬 WhatsApp SOS + Live Location',
+      `Opened WhatsApp message with live Google Maps pin for ${primaryContact.name}.`,
+      'panic'
+    );
+  };
+
+  const handleSendSmsSos = () => {
+    const msg = getCurrentSosMessage();
+    addNotification(
+      '✉️ SMS SOS + Live Location',
+      `Opened SMS alert with live Google Maps pin for ${primaryContact.name}.`,
+      'panic'
+    );
+    openSmsSos(primaryContact.phone, msg);
   };
 
   const handleDualCallBoth = () => {
@@ -200,13 +240,34 @@ export const PanicModal: React.FC = () => {
                 </p>
               </div>
 
-              <button
-                onClick={handleDialCaregiver}
-                className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center justify-center space-x-2 shadow-md active:scale-95 transition"
-              >
-                <PhoneCall className="w-4 h-4" />
-                <span>📞 Call {primaryContact.relation} ({primaryContact.phone})</span>
-              </button>
+              <div className="space-y-2">
+                <button
+                  onClick={handleDialCaregiver}
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center justify-center space-x-2 shadow-md active:scale-95 transition cursor-pointer"
+                >
+                  <PhoneCall className="w-4 h-4" />
+                  <span>📞 Call {primaryContact.relation} ({primaryContact.phone})</span>
+                </button>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSendWhatsAppSos}
+                    className="py-2 px-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 font-bold text-[11px] flex items-center justify-center space-x-1 transition cursor-pointer"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>WhatsApp + GPS</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSendSmsSos}
+                    className="py-2 px-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-900/40 text-sky-800 dark:text-cyan-300 border border-sky-300 dark:border-cyan-700 font-bold text-[11px] flex items-center justify-center space-x-1 transition cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>SMS + GPS</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
