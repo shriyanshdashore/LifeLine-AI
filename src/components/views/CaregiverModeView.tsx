@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Caregiver, CareMessage } from '../../types';
 import { fetchLiveLocation, buildCaregiverSosMessage, openSmsSos } from '../../services/locationService';
+import { buildCareChatSummary } from '../../services/careChatAssistant';
 
 export const CaregiverModeView: React.FC = () => {
   const {
@@ -36,9 +37,12 @@ export const CaregiverModeView: React.FC = () => {
     careMessages,
     addCareMessage,
     updateDoctorContact,
+    setActiveTab,
     elderlyMode,
     addNotification,
   } = useApp();
+
+  const [showInlineSummary, setShowInlineSummary] = useState(false);
 
   const [editingDoctor, setEditingDoctor] = useState(false);
   const [docNameInput, setDocNameInput] = useState(patientProfile.physicianName || 'Dr. Anita Desai, MD');
@@ -435,12 +439,43 @@ export const CaregiverModeView: React.FC = () => {
           </div>
         )}
 
-        {/* Shared 3-Way Care Messages */}
+        {/* Shared 3-Way Care Chat */}
         <div className="space-y-3">
-          <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-            <MessageSquare className="w-3.5 h-3.5 text-sky-500" />
-            <span>Shared Care Notes (Doctor • Patient • Caregiver)</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+              <MessageSquare className="w-3.5 h-3.5 text-sky-500" />
+              <span>3-Way Care Chat (Doctor • Patient • Caregiver)</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <button
+                type="button"
+                onClick={() => setShowInlineSummary((v) => !v)}
+                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] cursor-pointer"
+              >
+                {showInlineSummary ? 'Hide Summary' : '📋 Quick Summary'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('assistant')}
+                className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] inline-flex items-center space-x-1 cursor-pointer"
+              >
+                <Sparkles className="w-3 h-3" />
+                <span>Ask AI Chatbot →</span>
+              </button>
+            </div>
           </div>
+
+          {showInlineSummary && (
+            <div className="p-3.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 text-xs text-slate-700 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
+              {buildCareChatSummary({
+                careMessages,
+                patientProfile,
+                medications,
+                schedule,
+                safetyAlerts,
+              })}
+            </div>
+          )}
 
           <form onSubmit={handlePostCareMessage} className="flex flex-col sm:flex-row gap-2">
             <select

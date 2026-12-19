@@ -13,6 +13,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { processVoiceCommand, speakText } from '../../services/speechAssistant';
+import { answerCareChatQuestion, buildCareChatSummary } from '../../services/careChatAssistant';
 
 interface ChatMessage {
   id: string;
@@ -25,6 +26,8 @@ interface ChatMessage {
 export const VoiceAssistantView: React.FC = () => {
   const {
     schedule,
+    medications,
+    careMessages,
     safetyAlerts,
     patientProfile,
     markDose,
@@ -95,7 +98,7 @@ export const VoiceAssistantView: React.FC = () => {
     }
   };
 
-  const handleExecuteQuery = (queryText: string) => {
+  const handleExecuteQuery = async (queryText: string) => {
     if (!queryText.trim()) return;
 
     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -109,7 +112,7 @@ export const VoiceAssistantView: React.FC = () => {
     setMessages((prev) => [...prev, userMsg]);
     setInputQuery('');
 
-    // Process using Speech Assistant Engine
+    // 1. Check voice-command actions first (mark taken, emergency, safety, next dose)
     const result = processVoiceCommand(
       queryText,
       schedule,
@@ -117,29 +120,78 @@ export const VoiceAssistantView: React.FC = () => {
       patientProfile.name
     );
 
-    let actionLabel: string | undefined = undefined;
+    if (result.actionTaken && result.actionTaken !== 'none') {
+      let actionLabel: string | undefined;
+      if (result.actionTaken === 'marked_taken' && result.affectedSlotId) {
+        markDose(result.affectedSlotId, 'taken');
+        actionLabel = 'Updated Medication State: Taken';
+      } else if (result.actionTaken === 'opened_emergency') {
+        triggerPanicAlert();
+        actionLabel = 'Activated Emergency Mode';
+      } else if (result.actionTaken === 'showed_safety') {
+        actionLabel = 'Consulted Safety Matrix';
+      }
 
-    // Apply real application state changes if user commanded an action!
-    if (result.actionTaken === 'marked_taken' && result.affectedSlotId) {
-      markDose(result.affectedSlotId, 'taken');
-      actionLabel = 'Updated Medication State: Taken';
-    } else if (result.actionTaken === 'opened_emergency') {
-      triggerPanicAlert();
-      actionLabel = 'Activated Emergency Mode';
-    } else if (result.actionTaken === 'showed_safety') {
-      actionLabel = 'Consulted Safety Matrix';
+      setTimeout(() => {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `a-${Date.now()}`,
+            sender: 'assistant',
+            text: result.response,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            actionTag: actionLabel,
+          },
+        ]);
+      }, 250);
+      return;
     }
 
-    setTimeout(() => {
-      const assistantMsg: ChatMessage = {
+    // 2. Otherwise use 3-way Care Chat & Clinical Q&A Engine (Gemini 2.5 Flash or accurate local Q&A)
+    const answerText = await answerCareChatQuestion(queryText, {
+      careMessages,
+      patientProfile,
+      medications,
+      schedule,
+      safetyAlerts,
+    });
+
+    setMessages((prev) => [
+      ...prev,
+      {
         id: `a-${Date.now()}`,
         sender: 'assistant',
-        text: result.response,
+        text: answerText,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        actionTag: actionLabel,
-      };
-      setMessages((prev) => [...prev, assistantMsg]);
-    }, 400);
+        actionTag: 'Care Chat & Clinical Q&A',
+      },
+    ]);
+  };
+
+  const handleSummarizeCareChat = () => {
+    const summary = buildCareChatSummary({
+      careMessages,
+      patientProfile,
+      medications,
+      schedule,
+      safetyAlerts,
+    });
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `u-${Date.now()}`,
+        sender: 'user',
+        text: 'Summarize the 3-way Doctor-Patient-Caregiver chat',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+      {
+        id: `a-${Date.now() + 1}`,
+        sender: 'assistant',
+        text: summary,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        actionTag: '3-Way Chat Summary',
+      },
+    ]);
   };
 
   return (
@@ -167,12 +219,20 @@ export const VoiceAssistantView: React.FC = () => {
           One-Tap Sample Voice Queries:
         </span>
         <div className="flex flex-wrap gap-2 pt-0.5">
+          <button
+            type="button"
+            onClick={handleSummarizeCareChat}
+            className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center space-x-1.5 transition active:scale-95 cursor-pointer"
+          >
+            <Sparkles className="w-3 h-3" />
+            <span>Summarize 3-Way Care Chat</span>
+          </button>
           {[
+            'What did the doctor say?',
+            'What did the caregiver update?',
+            'What medicines am I taking?',
             'meri next medicine kab hai?',
             'Medicine le li',
-            'Safety alerts kya hain?',
-            'Emergency help',
-            'When is my next dose?',
           ].map((prompt, idx) => (
             <button
               key={idx}
@@ -214,7 +274,7 @@ export const VoiceAssistantView: React.FC = () => {
                       : 'bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700'
                   }`}
                 >
-                  <p className="leading-relaxed">{msg.text}</p>
+                  <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
                   {msg.actionTag && (
                     <div className="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center space-x-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
                       <CheckCircle2 className="w-3.5 h-3.5" />
