@@ -24,6 +24,7 @@ export const CaregiverModeView: React.FC = () => {
     addCaregiver,
     deleteCaregiver,
     setPrimaryPanicCaregiver,
+    primaryCaregiverId,
     schedule,
     safetyAlerts,
     patientProfile,
@@ -64,10 +65,6 @@ export const CaregiverModeView: React.FC = () => {
     openSmsSos(cg.phone, msg);
   };
 
-  const primaryPhone =
-    patientProfile.emergencyContacts.find((c) => c.isPrimary)?.phone ||
-    patientProfile.emergencyContacts[0]?.phone ||
-    caregivers[0]?.phone;
   const t = getAppStrings(patientProfile.preferredLanguage);
 
   const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
@@ -252,7 +249,7 @@ export const CaregiverModeView: React.FC = () => {
                   <span className={`px-2 py-0.5 rounded-md ${cg.notifyOnMissed ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300' : 'bg-slate-100 dark:bg-slate-800'}`}>
                     Missed Alerts: {cg.notifyOnMissed ? 'Yes' : 'No'}
                   </span>
-                  {cg.phone === primaryPhone ? (
+                  {cg.id === primaryCaregiverId ? (
                     <span className="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 font-bold">
                       {t.caregiver.panicPrimary}
                     </span>

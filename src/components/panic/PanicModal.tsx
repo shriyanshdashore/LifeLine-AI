@@ -36,6 +36,8 @@ export const PanicModal: React.FC = () => {
     patientProfile,
     setPatientProfile,
     caregivers,
+    primaryCaregiverId,
+    setPrimaryPanicCaregiver,
     setActiveTab,
     addNotification,
   } = useApp();
@@ -46,19 +48,15 @@ export const PanicModal: React.FC = () => {
   const [nearbyHospitals, setNearbyHospitals] = useState<NearbyHospital[]>([]);
   const t = getAppStrings(patientProfile.preferredLanguage);
 
-  const primaryEmergencyContact = patientProfile.emergencyContacts.find((c) => c.isPrimary);
   const matchedCaregiver =
-    (primaryEmergencyContact &&
-      caregivers.find((c) => c.id === primaryEmergencyContact.id || c.phone === primaryEmergencyContact.phone)) ||
-    caregivers.find((c) => c.notifyOnPanic) ||
+    caregivers.find((c) => c.id === primaryCaregiverId) ||
     caregivers[0];
 
-  const primaryContact = primaryEmergencyContact
-    ? { name: primaryEmergencyContact.name, relation: primaryEmergencyContact.relation, phone: primaryEmergencyContact.phone }
-    : matchedCaregiver
-      ? { name: matchedCaregiver.name, relation: matchedCaregiver.relation, phone: matchedCaregiver.phone }
-      : patientProfile.emergencyContacts[0] ||
-        { name: 'Amit Sharma', relation: 'Son', phone: '+91 98765 43210' };
+  const primaryContact = matchedCaregiver
+    ? { name: matchedCaregiver.name, relation: matchedCaregiver.relation, phone: matchedCaregiver.phone }
+    : patientProfile.emergencyContacts.find((c) => c.isPrimary) ||
+      patientProfile.emergencyContacts[0] ||
+      { name: 'Amit Sharma', relation: 'Son', phone: '+91 98765 43210' };
 
   // Loop siren audio, refresh live GPS & nearby hospitals while emergency modal is active
   useEffect(() => {
@@ -254,6 +252,27 @@ export const PanicModal: React.FC = () => {
                 <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
                   Phone: {primaryContact.phone}
                 </p>
+                {caregivers.length > 1 && (
+                  <div className="flex flex-wrap gap-1 pt-1.5">
+                    {caregivers.map((cg) => {
+                      const active = cg.id === matchedCaregiver?.id;
+                      return (
+                        <button
+                          key={cg.id}
+                          type="button"
+                          onClick={() => setPrimaryPanicCaregiver(cg.id)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer ${
+                            active
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100'
+                          }`}
+                        >
+                          {cg.name.split(' ')[0]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
