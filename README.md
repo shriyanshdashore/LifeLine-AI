@@ -34,11 +34,12 @@ SCAN → UNDERSTAND → SAFETY CHECK → SCHEDULE → REMIND → TRACK → ESCAL
 * **Plain-Language Explanations**: Details clinical mechanisms in simple terms alongside user-provided allergen cross-checks.
 * **Mandatory Medical Disclaimer**: Prominently advises users to verify all findings with their prescribing doctor or pharmacist before modifying medication.
 
-### 3. ⏰ 24-Hour Auto-Reset Schedule, Dose History & Escalation
-* Converts verified prescriptions into scheduled morning, afternoon, evening, and night slots.
+### 3. ⏰ Device-Clock Reminders, Visual Pill ID & 24-Hour Auto-Reset
+* **Real Device-Clock Automation & Service Worker (`/sw.js`)**: Checks the local device clock and repeats a **3-strike bell chime + personalized Hindi voice request** (*"[Patient Name] जी, आपकी [Time] की दवाई लेने का समय हो गया है, कृपया उसे ले लीजिए"*) every 60 seconds until confirmed taken, with PWA & Notification Triggers support.
+* **Visual Medicine Identification**: Shows each medicine's shape, color, and imprint code (`Visual Pill ID` modal) so elderly patients can verify the pill in hand before taking.
+* **Manual Custom Time Picker & Dose Removal**: Add any custom time in `Add Dose` and remove any scheduled dose with 1 click.
 * **24-Hour Daily Auto-Reset**: Automatically archives yesterday's taken/skipped doses into the **Medication Dose History Log** and resets daily slots for the new day.
-* Interactive status controls: `✓ Mark as Taken`, `Skip`, and `Remind Later (15m)`.
-* **Escalation Protocol**: Unconfirmed doses trigger an overdue alert with a **"Notify Caregiver"** speed dispatch button.
+* **Missed-Dose Caregiver SMS Escalation**: Unconfirmed doses past 15 minutes trigger a pre-filled missed-dose SMS alert (with live GPS link) to the primary caregiver.
 
 ### 4. 🔄 Prescription Change Detector & Export
 * Compares previous clinical visits (e.g. Prescription #2 vs Prescription #3).
@@ -49,12 +50,13 @@ SCAN → UNDERSTAND → SAFETY CHECK → SCHEDULE → REMIND → TRACK → ESCAL
   * 🔴 **Removed / Discontinued**
   * ⚠️ **Changed** (Dosage / frequency adjusted)
 
-### 5. 🚨 PANIC Mode & Emergency Assistance
-* Distinct, high-visibility red PANIC button with intentional confirmation to avoid accidental calls.
-* **Four Immediate Pathways**:
-  1. **CALL EMERGENCY SERVICES**: Direct native dial to **112** (Default for India, customizable in Settings).
-  2. **CALL EMERGENCY CONTACT**: One-tap speed dial to primary guardian (Amit Sharma - Son).
-  3. **OPEN EMERGENCY HEALTH BRIEF**: Responder-ready summary.
+### 5. 🚨 PANIC Mode & 5 km Nearby Hospitals
+* High-visibility `112 SOS` button with **Call + SMS + Live GPS** unified dispatch synced directly with the active primary caregiver in Caregiver Mode.
+* **Hospitals within 5 km & ER Availability**: Fetches real nearby hospitals via OpenStreetMap Overpass API (with offline fallback), showing distance, ER/ICU bed availability, 1-tap Call, and Google Maps Directions.
+* **Immediate Pathways**:
+  1. **CALL EMERGENCY SERVICES**: Direct native dial to **112**.
+  2. **CALL & SMS CAREGIVER**: Synchronized primary caregiver Call, SMS + Live GPS, or **SEND ALL**.
+  3. **OPEN EMERGENCY HEALTH BRIEF**: Responder-ready summary with live GPS.
   4. **FIRST-AID GUIDANCE**: Life-saving triage steps.
 
 ### 6. 📋 Emergency Health Brief & Live GPS Health Card
