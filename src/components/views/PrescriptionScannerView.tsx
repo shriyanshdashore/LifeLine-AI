@@ -41,6 +41,7 @@ export const PrescriptionScannerView: React.FC = () => {
     medications: ExtractedMedicationDraft[];
     scanQuality: 'high' | 'medium' | 'low';
     rawOcrText?: string;
+    autoSaved?: boolean;
   } | null>(null);
 
   const [confirmModalOpen, setConfirmModalOpen] = useState<boolean>(false);
@@ -144,12 +145,25 @@ export const PrescriptionScannerView: React.FC = () => {
     setShowKeyBox(false);
   };
 
-  // Trigger Scan
+  // Trigger Scan & auto-save all detected medicines into My Medicines + Schedule
   const handleStartScan = async (source: string | File) => {
     setIsScanning(true);
     setScanResult(null);
     try {
       const result = await analyzePrescriptionImage(source, getConfiguredGeminiKey());
+      const validDetected = result.medications.filter((m) => m.name.trim().length > 0);
+      let wasAutoSaved = false;
+
+      if (validDetected.length > 0) {
+        confirmPrescriptionDrafts(validDetected, {
+          doctorName: result.doctorName,
+          clinic: result.clinic,
+          prescriptionDate: result.prescriptionDate,
+          rawNotes: result.rawNotes,
+        });
+        wasAutoSaved = true;
+      }
+
       setScanResult({
         doctorName: result.doctorName,
         clinic: result.clinic,
@@ -158,6 +172,7 @@ export const PrescriptionScannerView: React.FC = () => {
         medications: result.medications,
         scanQuality: result.scanQuality,
         rawOcrText: result.rawOcrText,
+        autoSaved: wasAutoSaved,
       });
     } catch (err) {
       console.error('Scan error', err);
@@ -293,18 +308,21 @@ export const PrescriptionScannerView: React.FC = () => {
     });
   };
 
-  // Final confirmation action
+  // Final confirmation action (for manual edits/additions)
   const handleFinalConfirm = () => {
     if (!scanResult || scanResult.medications.length === 0) return;
-    confirmPrescriptionDrafts(scanResult.medications, {
-      doctorName: scanResult.doctorName,
-      doctorPhone: scanResult.doctorPhone,
-      clinic: scanResult.clinic,
-      prescriptionDate: scanResult.prescriptionDate,
-      rawNotes: scanResult.rawNotes,
-    });
+    const validMeds = scanResult.medications.filter((m) => m.name.trim().length > 0);
+    if (!scanResult.autoSaved && validMeds.length > 0) {
+      confirmPrescriptionDrafts(validMeds, {
+        doctorName: scanResult.doctorName,
+        doctorPhone: scanResult.doctorPhone,
+        clinic: scanResult.clinic,
+        prescriptionDate: scanResult.prescriptionDate,
+        rawNotes: scanResult.rawNotes,
+      });
+    }
     setConfirmModalOpen(false);
-    setActiveTab('safety'); // Step 4 in demo flow!
+    setActiveTab('medicines');
   };
 
   return (
@@ -581,6 +599,34 @@ export const PrescriptionScannerView: React.FC = () => {
               <span>Add Another Medicine</span>
             </button>
           </div>
+
+          {/* Auto-Saved Confirmation Banner */}
+          {scanResult.autoSaved && (
+            <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="flex items-center space-x-2 text-emerald-900 dark:text-emerald-200 font-bold">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>
+                  All {scanResult.medications.filter((m) => m.name.trim()).length} detected medicine(s) automatically added to My Medicines & Reminders!
+                </span>
+              </div>
+              <div className="flex items-center space-x-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('medicines')}
+                  className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] cursor-pointer"
+                >
+                  View My Medicines →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('schedule')}
+                  className="px-3 py-1 rounded-lg bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 font-bold text-[11px] cursor-pointer"
+                >
+                  View Reminders
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Quality & Handwriting Guidance Banner */}
           {(scanResult.scanQuality === 'low' || scanResult.medications.some((m) => !m.name.trim())) && (

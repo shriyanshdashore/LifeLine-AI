@@ -263,34 +263,46 @@ function levenshteinDistance(a: string, b: string): number {
 }
 
 /**
- * Fuzzy matches noisy OCR text to known clinical medicines
+ * Fuzzy matches noisy OCR text to ALL matching known clinical medicines
  */
-function findFuzzyMedicineMatch(rawText: string): KnownMedicineTemplate | null {
+function findAllFuzzyMedicineMatches(rawText: string): KnownMedicineTemplate[] {
   const normalized = rawText.toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
   const words = normalized.split(/\s+/).filter((w) => w.length >= 3);
+  const results: KnownMedicineTemplate[] = [];
+  const seen = new Set<string>();
 
   for (const med of KNOWN_MEDICINE_DATABASE) {
+    let matched = false;
     for (const alias of med.aliases) {
       const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
 
-      // Exact substring
       if (normalized.includes(aliasNorm)) {
-        return med;
+        matched = true;
+        break;
       }
 
-      // Word-by-word fuzzy comparison
       for (const w of words) {
         if (w.length >= 3 && aliasNorm.length >= 3) {
-          if (w === aliasNorm) return med;
+          if (w === aliasNorm) {
+            matched = true;
+            break;
+          }
           const maxDist = aliasNorm.length <= 4 ? 1 : 2;
           if (levenshteinDistance(w, aliasNorm) <= maxDist) {
-            return med;
+            matched = true;
+            break;
           }
         }
       }
+      if (matched) break;
+    }
+
+    if (matched && !seen.has(med.name)) {
+      seen.add(med.name);
+      results.push(med);
     }
   }
-  return null;
+  return results;
 }
 
 /**
@@ -377,7 +389,7 @@ export function parsePrescriptionText(rawText: string, fileName?: string): Presc
       matchedDrafts.push({
         id: `ocr-${Date.now()}-${matchedDrafts.length + 1}`,
         name: med.name,
-        strength: detectedCustomStrength || med.defaultStrength,
+        strength: med.defaultStrength,
         dosage: med.dosage,
         frequency: med.frequency,
         timings: med.timings,
@@ -391,15 +403,15 @@ export function parsePrescriptionText(rawText: string, fileName?: string): Presc
     }
   }
 
-  // 2. Fuzzy Matching for distorted words (e.g. "Eon" -> "Evion", "Dlo" -> "Dolo")
-  if (matchedDrafts.length === 0) {
-    const fuzzyMatch = findFuzzyMedicineMatch(combinedText);
-    if (fuzzyMatch && !foundNames.has(fuzzyMatch.name)) {
+  // 2. Fuzzy Matching for ALL distorted words across the prescription
+  const fuzzyMatches = findAllFuzzyMedicineMatches(combinedText);
+  for (const fuzzyMatch of fuzzyMatches) {
+    if (!foundNames.has(fuzzyMatch.name)) {
       foundNames.add(fuzzyMatch.name);
       matchedDrafts.push({
-        id: `fuzzy-${Date.now()}`,
+        id: `fuzzy-${Date.now()}-${matchedDrafts.length + 1}`,
         name: fuzzyMatch.name,
-        strength: detectedCustomStrength || fuzzyMatch.defaultStrength,
+        strength: fuzzyMatch.defaultStrength,
         dosage: fuzzyMatch.dosage,
         frequency: fuzzyMatch.frequency,
         timings: fuzzyMatch.timings,
