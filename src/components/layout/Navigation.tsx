@@ -6,8 +6,6 @@ import {
   Camera,
   Pill,
   Clock,
-  ShieldAlert,
-  GitCompare,
   History,
   Users,
   AlertOctagon,
@@ -18,37 +16,28 @@ import {
 } from 'lucide-react';
 
 export const Navigation: React.FC = () => {
-  const { activeTab, setActiveTab, safetyAlerts, elderlyMode } = useApp();
+  const { activeTab, setActiveTab, elderlyMode } = useApp();
 
-  const navItems = [
-    { id: 'landing', label: 'Front Page', icon: Home },
+  const navItems: { id: string; label: string; icon: React.ComponentType<{ className?: string }>; special?: boolean; badge?: number }[] = [
+    { id: 'landing', label: 'Home', icon: Home },
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'scanner', label: 'Scan Prescription', icon: Camera },
-    { id: 'medicines', label: 'My Medicines', icon: Pill },
-    { id: 'schedule', label: "Today's Schedule", icon: Clock },
-    {
-      id: 'safety',
-      label: 'Safety Alerts',
-      icon: ShieldAlert,
-      badge: safetyAlerts.length > 0 ? safetyAlerts.length : undefined,
-      badgeColor: 'bg-amber-500',
-    },
-    { id: 'compare', label: 'Change Detector', icon: GitCompare },
-    { id: 'history', label: 'History & Adherence', icon: History },
-    { id: 'caregiver', label: 'Caregiver Mode', icon: Users },
-    { id: 'emergency', label: 'Emergency Brief', icon: AlertOctagon, special: true },
-    { id: 'firstaid', label: 'First-Aid Guide', icon: HeartPulse },
-    { id: 'assistant', label: 'Voice & Assistant', icon: MessageSquare },
-    { id: 'profile', label: 'Profile & Health ID', icon: User },
+    { id: 'scanner', label: 'Scan Rx', icon: Camera },
+    { id: 'medicines', label: 'Medicines', icon: Pill },
+    { id: 'schedule', label: 'Reminders', icon: Clock },
+    { id: 'history', label: 'History', icon: History },
+    { id: 'caregiver', label: 'Caregivers', icon: Users },
+    { id: 'emergency', label: 'Emergency', icon: AlertOctagon, special: true },
+    { id: 'firstaid', label: 'First Aid', icon: HeartPulse },
+    { id: 'assistant', label: 'Voice Help', icon: MessageSquare },
+    { id: 'profile', label: 'Profile', icon: User },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
   return (
     <>
       {/* Desktop & Tablet Sidebar */}
-      <aside className="hidden md:flex flex-col w-60 lg:w-64 bg-white/50 dark:bg-[#080e18]/50 border-r border-slate-200/60 dark:border-slate-800/80 shrink-0 p-3.5 space-y-4 transition-colors">
-        <div className="space-y-1">
-          <nav className="space-y-0.5">
+      <aside className="hidden md:flex flex-col w-56 lg:w-60 bg-white/70 dark:bg-[#080e18]/70 border-r border-slate-200/60 dark:border-slate-800/80 shrink-0 p-3.5 transition-colors">
+        <nav className="space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -89,18 +78,6 @@ export const Navigation: React.FC = () => {
               );
             })}
           </nav>
-        </div>
-
-        {/* Prescription Verification Badge & Hospital Status */}
-        <div className="mt-auto p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 space-y-1">
-          <div className="flex items-center space-x-1.5 font-semibold text-slate-700 dark:text-slate-300 text-[11px]">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            <span>Safety Engine Active</span>
-          </div>
-          <p className="text-[10px] leading-relaxed text-slate-400 dark:text-slate-500">
-            Real-time drug interaction monitoring online.
-          </p>
-        </div>
       </aside>
 
       {/* Mobile Bottom Navigation Bar */}
@@ -108,8 +85,8 @@ export const Navigation: React.FC = () => {
         {[
           { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
           { id: 'scanner', label: 'Scan', icon: Camera },
-          { id: 'schedule', label: 'Schedule', icon: Clock },
-          { id: 'safety', label: 'Safety', icon: ShieldAlert, badge: safetyAlerts.length },
+          { id: 'schedule', label: 'Reminders', icon: Clock },
+          { id: 'caregiver', label: 'Caregivers', icon: Users },
           { id: 'emergency', label: 'Emergency', icon: AlertOctagon, special: true },
         ].map((item) => {
           const Icon = item.icon;
@@ -128,9 +105,6 @@ export const Navigation: React.FC = () => {
             >
               <Icon className="w-5 h-5 mb-0.5" />
               <span>{item.label}</span>
-              {item.badge !== undefined && item.badge > 0 && (
-                <span className="absolute top-0 right-1 w-2 h-2 rounded-full bg-amber-500"></span>
-              )}
             </button>
           );
         })}

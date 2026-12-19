@@ -176,83 +176,66 @@ export const DashboardView: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. PRIMARY ACTIONS (Clean & Minimal Tiles) */}
-      <div className="space-y-2">
+      {/* 4. QUICK ACTIONS (Clean 4-Column Grid) */}
+      <div className="space-y-2.5">
         <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-0.5">
-          Primary Actions
+          Quick Actions
         </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {/* Action 1: Scan Prescription */}
           <button
             onClick={() => setActiveTab('scanner')}
-            className="p-3 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 transition text-left flex items-center space-x-2.5 group shadow-2xs"
+            className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 hover:bg-sky-50/50 dark:hover:bg-slate-800/70 border border-slate-200/70 dark:border-slate-800 transition text-left flex items-center space-x-3 shadow-2xs cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
               <Camera className="w-4 h-4" />
             </div>
             <div className="truncate">
-              <div className="font-bold text-slate-900 dark:text-white text-xs truncate">Scan Rx</div>
-              <div className="text-[10px] text-slate-400 truncate">AI extractor</div>
+              <div className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm truncate">Scan Rx</div>
+              <div className="text-[11px] text-slate-400 truncate">Camera & OCR</div>
             </div>
           </button>
 
           {/* Action 2: My Medicines */}
           <button
             onClick={() => setActiveTab('medicines')}
-            className="p-3 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 transition text-left flex items-center space-x-2.5 group shadow-2xs"
+            className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 hover:bg-teal-50/50 dark:hover:bg-slate-800/70 border border-slate-200/70 dark:border-slate-800 transition text-left flex items-center space-x-3 shadow-2xs cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
               <Pill className="w-4 h-4" />
             </div>
             <div className="truncate">
-              <div className="font-bold text-slate-900 dark:text-white text-xs truncate">Medicines</div>
-              <div className="text-[10px] text-slate-400 truncate">{medications.length} active</div>
+              <div className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm truncate">Medicines</div>
+              <div className="text-[11px] text-slate-400 truncate">{medications.length} active</div>
             </div>
           </button>
 
-          {/* Action 3: Today's Schedule */}
+          {/* Action 3: Reminders */}
           <button
             onClick={() => setActiveTab('schedule')}
-            className="p-3 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 transition text-left flex items-center space-x-2.5 group shadow-2xs"
+            className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 hover:bg-indigo-50/50 dark:hover:bg-slate-800/70 border border-slate-200/70 dark:border-slate-800 transition text-left flex items-center space-x-3 shadow-2xs cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
               <Clock className="w-4 h-4" />
             </div>
             <div className="truncate">
-              <div className="font-bold text-slate-900 dark:text-white text-xs truncate">Schedule</div>
-              <div className="text-[10px] text-slate-400 truncate">Daily timeline</div>
+              <div className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm truncate">Reminders</div>
+              <div className="text-[11px] text-slate-400 truncate">Daily schedule</div>
             </div>
           </button>
 
-          {/* Action 4: Safety Alerts */}
-          <button
-            onClick={() => setActiveTab('safety')}
-            className="p-3 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 transition text-left flex items-center space-x-2.5 group shadow-2xs relative"
-          >
-            {safetyAlerts.length > 0 && (
-              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-amber-500" />
-            )}
-            <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-4 h-4" />
-            </div>
-            <div className="truncate">
-              <div className="font-bold text-slate-900 dark:text-white text-xs truncate">Safety</div>
-              <div className="text-[10px] text-slate-400 truncate">Drug check</div>
-            </div>
-          </button>
-
-          {/* Action 5: PANIC (112 & Caregiver) */}
+          {/* Action 4: PANIC (112 & Caregiver) */}
           <button
             onClick={triggerPanicAlert}
-            className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-red-600 hover:bg-red-700 text-white transition text-left flex items-center space-x-2.5 shadow-xs active:scale-95 group"
+            className="p-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white transition text-left flex items-center space-x-3 shadow-xs active:scale-95 cursor-pointer"
             title="Calls 112 & Caregiver"
           >
-            <div className="w-8 h-8 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
               <AlertTriangle className="w-4 h-4 text-white" />
             </div>
             <div className="truncate">
-              <div className="font-black text-white text-xs truncate">112 SOS</div>
-              <div className="text-[10px] text-red-100 truncate">Emergency</div>
+              <div className="font-black text-white text-xs sm:text-sm truncate">112 SOS</div>
+              <div className="text-[11px] text-red-100 truncate">Emergency</div>
             </div>
           </button>
         </div>
