@@ -16,6 +16,8 @@ import {
   Radio,
   MessageSquare,
   Send,
+  Hospital,
+  Navigation,
 } from 'lucide-react';
 import { playAlertChime } from '../../services/speechAssistant';
 import {
@@ -25,6 +27,7 @@ import {
   openWhatsAppSos,
   openSmsSos,
 } from '../../services/locationService';
+import { fetchNearbyHospitals, NearbyHospital } from '../../services/hospitalService';
 
 export const PanicModal: React.FC = () => {
   const {
@@ -40,6 +43,7 @@ export const PanicModal: React.FC = () => {
   const [sirenPlaying, setSirenPlaying] = useState<boolean>(true);
   const [call112Status, setCall112Status] = useState<'dialing' | 'connected'>('dialing');
   const [caregiverStatus, setCaregiverStatus] = useState<'alerted' | 'calling'>('alerted');
+  const [nearbyHospitals, setNearbyHospitals] = useState<NearbyHospital[]>([]);
 
   const primaryEmergencyContact = patientProfile.emergencyContacts.find((c) => c.isPrimary);
   const matchedCaregiver =
@@ -53,9 +57,12 @@ export const PanicModal: React.FC = () => {
       patientProfile.emergencyContacts[0] ||
       { name: 'Amit Sharma', relation: 'Son', phone: '+91 98765 43210' };
 
-  // Loop siren audio & refresh live GPS while emergency modal is active
+  // Loop siren audio, refresh live GPS & nearby hospitals while emergency modal is active
   useEffect(() => {
     if (!panicModalOpen) return;
+
+    const fallbackLat = patientProfile.lastKnownLocation?.lat ?? 12.9279;
+    const fallbackLng = patientProfile.lastKnownLocation?.lng ?? 77.6771;
 
     if (patientProfile.locationConsent) {
       fetchLiveLocation().then((res) => {
@@ -69,8 +76,13 @@ export const PanicModal: React.FC = () => {
               timestamp: res.timestamp,
             },
           }));
+          fetchNearbyHospitals(res.lat, res.lng).then(setNearbyHospitals);
+        } else {
+          fetchNearbyHospitals(fallbackLat, fallbackLng).then(setNearbyHospitals);
         }
       });
+    } else {
+      fetchNearbyHospitals(fallbackLat, fallbackLng).then(setNearbyHospitals);
     }
 
     let sirenInterval: any = null;
@@ -138,6 +150,28 @@ export const PanicModal: React.FC = () => {
       'panic'
     );
     openSmsSos(primaryContact.phone, msg);
+  };
+
+  const handleSosAllToCaregiver = () => {
+    const msg = getCurrentSosMessage();
+    try {
+      navigator.clipboard?.writeText(msg);
+    } catch {
+      // ignore clipboard errors
+    }
+    setCaregiverStatus('calling');
+    addNotification(
+      '🚨 ALL-IN-ONE SOS SENT',
+      `WhatsApp + SMS + Live GPS + Phone Call triggered for ${primaryContact.name} (${primaryContact.phone}).`,
+      'panic'
+    );
+    openWhatsAppSos(primaryContact.phone, msg);
+    setTimeout(() => {
+      openSmsSos(primaryContact.phone, msg);
+    }, 350);
+    setTimeout(() => {
+      window.location.href = `tel:${primaryContact.phone}`;
+    }, 900);
   };
 
   const handleDualCallBoth = () => {
@@ -267,6 +301,15 @@ export const PanicModal: React.FC = () => {
                     <span>SMS + GPS</span>
                   </button>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={handleSosAllToCaregiver}
+                  className="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-black text-[11px] flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 transition cursor-pointer"
+                >
+                  <Radio className="w-3.5 h-3.5 animate-pulse" />
+                  <span>🚨 SEND ALL: Call + SMS + WhatsApp + GPS</span>
+                </button>
               </div>
             </div>
           </div>
@@ -289,6 +332,60 @@ export const PanicModal: React.FC = () => {
             </div>
             <ExternalLink className="w-5 h-5 opacity-80 group-hover:opacity-100" />
           </button>
+
+          {/* NEAREST HOSPITALS & ER AVAILABILITY */}
+          {nearbyHospitals.length > 0 && (
+            <div className="p-3.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800/80 border border-sky-200 dark:border-cyan-800/60 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black uppercase tracking-wider text-sky-900 dark:text-cyan-300 flex items-center space-x-1.5">
+                  <Hospital className="w-4 h-4 text-sky-600 dark:text-cyan-400" />
+                  <span>Nearby Hospitals & ER Availability</span>
+                </span>
+                <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                  {nearbyHospitals[0].bedsAvailable} Beds • {nearbyHospitals[0].icuBeds} ICU
+                </span>
+              </div>
+
+              <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                {nearbyHospitals.slice(0, 3).map((h) => (
+                  <div
+                    key={h.id}
+                    className="p-2.5 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 dark:text-white truncate">{h.name}</div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-sky-700 dark:text-cyan-400">{h.distanceKm} km</span>
+                        <span>• {h.erStatus}</span>
+                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                          • {h.bedsAvailable} Beds ({h.icuBeds} ICU)
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-1.5 shrink-0">
+                      {h.phone && (
+                        <a
+                          href={`tel:${h.phone}`}
+                          className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px]"
+                        >
+                          Call
+                        </a>
+                      )}
+                      <a
+                        href={h.directionsUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[10px] inline-flex items-center space-x-0.5"
+                      >
+                        <Navigation className="w-2.5 h-2.5" />
+                        <span>Go</span>
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* SIREN AUDIO TOGGLE & GPS LOCATION */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
