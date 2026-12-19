@@ -12,8 +12,104 @@ import {
   Calendar,
   Volume2,
   Plus,
+  Eye,
+  X,
 } from 'lucide-react';
 import { playAlertChime } from '../../services/speechAssistant';
+import { getPillVisualSpec, PillVisualSpec } from '../../services/pillVisuals';
+import { ScheduleSlot } from '../../types';
+
+const PillGraphic: React.FC<{ spec: PillVisualSpec; large?: boolean }> = ({ spec, large = false }) => {
+  const w = large ? 96 : 40;
+  const h = large ? 56 : 24;
+
+  if (spec.shape === 'round') {
+    const dim = large ? 64 : 28;
+    return (
+      <div
+        className="rounded-full border-2 border-slate-300 dark:border-slate-500 shadow-inner flex items-center justify-center font-mono font-black text-slate-700 select-none shrink-0"
+        style={{
+          width: dim,
+          height: dim,
+          backgroundColor: spec.primaryColor,
+          fontSize: large ? 13 : 8,
+        }}
+      >
+        {spec.imprint}
+      </div>
+    );
+  }
+
+  if (spec.shape === 'capsule') {
+    return (
+      <div
+        className="rounded-full border-2 border-slate-300 dark:border-slate-500 shadow-inner overflow-hidden flex items-center justify-center font-mono font-black select-none shrink-0"
+        style={{ width: w, height: h }}
+      >
+        <div
+          className="w-1/2 h-full flex items-center justify-center text-white"
+          style={{ backgroundColor: spec.primaryColor, fontSize: large ? 11 : 7 }}
+        >
+          {spec.imprint}
+        </div>
+        <div
+          className="w-1/2 h-full"
+          style={{ backgroundColor: spec.secondaryColor || '#ffffff' }}
+        />
+      </div>
+    );
+  }
+
+  if (spec.shape === 'oblong' && spec.secondaryColor) {
+    return (
+      <div
+        className="rounded-xl border-2 border-slate-300 dark:border-slate-500 shadow-inner overflow-hidden flex items-center justify-center font-mono font-black select-none shrink-0"
+        style={{ width: w, height: h }}
+      >
+        <div
+          className="w-1/2 h-full flex items-center justify-center text-slate-800"
+          style={{ backgroundColor: spec.primaryColor, fontSize: large ? 11 : 7 }}
+        >
+          {spec.imprint}
+        </div>
+        <div
+          className="w-1/2 h-full"
+          style={{ backgroundColor: spec.secondaryColor }}
+        />
+      </div>
+    );
+  }
+
+  if (spec.shape === 'syrup' || spec.shape === 'drops' || spec.shape === 'inhaler') {
+    return (
+      <div
+        className="rounded-xl border-2 border-slate-300 dark:border-slate-500 shadow-inner flex items-center justify-center font-mono font-black text-white select-none shrink-0"
+        style={{
+          width: large ? 64 : 30,
+          height: large ? 64 : 30,
+          backgroundColor: spec.primaryColor,
+          fontSize: large ? 13 : 8,
+        }}
+      >
+        {spec.imprint}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="rounded-full border-2 border-slate-300 dark:border-slate-500 shadow-inner flex items-center justify-center font-mono font-black text-slate-700 select-none shrink-0"
+      style={{
+        width: w,
+        height: h,
+        backgroundColor: spec.primaryColor,
+        fontSize: large ? 12 : 8,
+      }}
+    >
+      {spec.imprint}
+    </div>
+  );
+};
 
 export const ScheduleTimelineView: React.FC = () => {
   const {
@@ -29,6 +125,8 @@ export const ScheduleTimelineView: React.FC = () => {
 
   const [activeTabPeriod, setActiveTabPeriod] = useState<string>('all');
   const [reminderSimulated, setReminderSimulated] = useState<boolean>(false);
+  const [visualCheckSlot, setVisualCheckSlot] = useState<ScheduleSlot | null>(null);
+  const [visuallyVerifiedIds, setVisuallyVerifiedIds] = useState<Record<string, boolean>>({});
 
   // Group by periods
   const periods = [
@@ -90,43 +188,62 @@ export const ScheduleTimelineView: React.FC = () => {
         </div>
       </div>
 
-      {/* SIMULATED REMINDER TOAST BANNER */}
-      {reminderSimulated && (
-        <div className="bg-slate-900 text-white p-4 rounded-2xl shadow-lg border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 animate-in slide-in-from-top-2">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-              <BellRing className="w-5 h-5 text-sky-400 animate-pulse" />
+      {/* SIMULATED REMINDER TOAST BANNER WITH VISUAL PILL IDENTIFICATION */}
+      {reminderSimulated && (() => {
+        const simTarget = schedule.find((s) => s.medicationName.includes('Glimepiride')) || schedule[0];
+        const simVisual = simTarget ? getPillVisualSpec(simTarget.medicationName, simTarget.dosage) : null;
+        return (
+          <div className="bg-slate-900 text-white p-4 rounded-2xl shadow-lg border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 animate-in slide-in-from-top-2">
+            <div className="flex items-center space-x-3">
+              {simVisual ? (
+                <div className="p-2 rounded-xl bg-white/10 border border-white/15 shrink-0">
+                  <PillGraphic spec={simVisual} />
+                </div>
+              ) : (
+                <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                  <BellRing className="w-5 h-5 text-sky-400 animate-pulse" />
+                </div>
+              )}
+              <div>
+                <div className="text-xs font-bold">🔔 Reminder: Time for {simTarget?.medicationName || 'Glimepiride'}</div>
+                <p className="text-[11px] text-slate-300">
+                  {simTarget?.dosage || '1 tablet'} ({simTarget?.strength || '1 mg'}) • Visual: <strong className="text-sky-300">{simVisual?.appearanceLabel}</strong>
+                </p>
+              </div>
             </div>
-            <div>
-              <div className="text-xs font-bold">🔔 Reminder: Time for Glimepiride</div>
-              <p className="text-[11px] text-slate-300">1 tablet (1 mg) with evening dinner.</p>
-            </div>
-          </div>
 
-          <div className="flex items-center space-x-2 shrink-0">
-            <button
-              onClick={() => {
-                const target = schedule.find((s) => s.medicationName.includes('Glimepiride')) || schedule[0];
-                markDose(target.id, 'taken');
-                setReminderSimulated(false);
-              }}
-              className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition"
-            >
-              ✓ Taken
-            </button>
-            <button
-              onClick={() => {
-                const target = schedule.find((s) => s.medicationName.includes('Glimepiride')) || schedule[0];
-                markDose(target.id, 'snoozed');
-                setReminderSimulated(false);
-              }}
-              className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-medium text-xs transition"
-            >
-              Remind Later
-            </button>
+            <div className="flex items-center space-x-2 shrink-0">
+              {simTarget && (
+                <button
+                  type="button"
+                  onClick={() => setVisualCheckSlot(simTarget)}
+                  className="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold text-xs border border-sky-400/30 transition cursor-pointer"
+                >
+                  🔍 Visual ID
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  if (simTarget) markDose(simTarget.id, 'taken');
+                  setReminderSimulated(false);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition"
+              >
+                ✓ Taken
+              </button>
+              <button
+                onClick={() => {
+                  if (simTarget) markDose(simTarget.id, 'snoozed');
+                  setReminderSimulated(false);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-medium text-xs transition"
+              >
+                Remind Later
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* FILTER BUTTONS */}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -176,19 +293,36 @@ export const ScheduleTimelineView: React.FC = () => {
                   </span>
                 </div>
 
-                {/* Info */}
-                <div className="space-y-0.5">
-                  <div className="flex items-center space-x-1.5">
-                    <span className="text-base">💊</span>
+                {/* Info + Visual Medicine Identification */}
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <PillGraphic spec={getPillVisualSpec(slot.medicationName, slot.dosage)} />
                     <h2 className={`font-bold text-slate-900 dark:text-white ${elderlyMode ? 'text-xl' : 'text-base'}`}>
                       {slot.medicationName}
                     </h2>
+                    <button
+                      type="button"
+                      onClick={() => setVisualCheckSlot(slot)}
+                      className={`px-2 py-0.5 rounded-lg text-[10px] font-bold inline-flex items-center space-x-1 border transition cursor-pointer ${
+                        visuallyVerifiedIds[slot.id]
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-sky-50 dark:bg-sky-950/60 border-sky-200 dark:border-sky-800 text-sky-700 dark:text-cyan-300 hover:bg-sky-100'
+                      }`}
+                      title="Open Visual Medicine Identification Card"
+                    >
+                      <Eye className="w-3 h-3" />
+                      <span>{visuallyVerifiedIds[slot.id] ? 'Visual Matched ✓' : 'Visual Pill ID'}</span>
+                    </button>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                     <span>{slot.strength}</span>
                     <span>•</span>
                     <span>{slot.dosage}</span>
+                    <span>•</span>
+                    <span className="font-semibold text-slate-600 dark:text-slate-300">
+                      {getPillVisualSpec(slot.medicationName, slot.dosage).appearanceLabel}
+                    </span>
                     {slot.notes && (
                       <>
                         <span>•</span>
@@ -281,6 +415,75 @@ export const ScheduleTimelineView: React.FC = () => {
           The system does not make automated diagnostic assumptions from missed doses.
         </span>
       </div>
+
+      {/* VISUAL MEDICINE IDENTIFICATION MODAL */}
+      {visualCheckSlot && (() => {
+        const spec = getPillVisualSpec(visualCheckSlot.medicationName, visualCheckSlot.dosage);
+        return (
+          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 animate-in zoom-in-95">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center space-x-2">
+                  <Eye className="w-5 h-5 text-sky-600 dark:text-cyan-400" />
+                  <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
+                    Visual Medicine Identification
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setVisualCheckSlot(null)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center text-center space-y-3">
+                <PillGraphic spec={spec} large={true} />
+                <div>
+                  <div className="font-black text-lg text-slate-900 dark:text-white">
+                    {visualCheckSlot.medicationName} ({visualCheckSlot.strength})
+                  </div>
+                  <div className="text-xs font-bold text-sky-700 dark:text-cyan-300 mt-0.5">
+                    {spec.appearanceLabel} • Imprint: {spec.imprint}
+                  </div>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 max-w-xs">
+                  {spec.matchHint}
+                </p>
+              </div>
+
+              <div className="text-xs text-slate-500 dark:text-slate-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-xl p-3">
+                Confirm the pill in your hand matches the <strong>shape, color, and imprint ({spec.imprint})</strong> shown above before taking.
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVisuallyVerifiedIds((prev) => ({ ...prev, [visualCheckSlot.id]: true }));
+                    if (visualCheckSlot.status !== 'taken') {
+                      markDose(visualCheckSlot.id, 'taken');
+                    }
+                    setVisualCheckSlot(null);
+                  }}
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5 cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>✓ Matches Pill in Hand — Mark Taken</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisualCheckSlot(null)}
+                  className="py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

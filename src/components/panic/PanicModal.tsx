@@ -20,7 +20,6 @@ import {
   Navigation,
 } from 'lucide-react';
 import { playAlertChime } from '../../services/speechAssistant';
-import { getAppStrings } from '../../services/i18n';
 import {
   fetchLiveLocation,
   buildGoogleMapsUrl,
@@ -46,7 +45,6 @@ export const PanicModal: React.FC = () => {
   const [call112Status, setCall112Status] = useState<'dialing' | 'connected'>('dialing');
   const [caregiverStatus, setCaregiverStatus] = useState<'alerted' | 'calling'>('alerted');
   const [nearbyHospitals, setNearbyHospitals] = useState<NearbyHospital[]>([]);
-  const t = getAppStrings(patientProfile.preferredLanguage);
 
   const matchedCaregiver =
     caregivers.find((c) => c.id === primaryCaregiverId) ||
@@ -190,11 +188,11 @@ export const PanicModal: React.FC = () => {
 
           <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-red-700/80 text-red-100 text-xs font-black uppercase tracking-wider mb-1">
             <Radio className="w-3.5 h-3.5 animate-pulse text-white" />
-            <span>{t.panic.activeProtocol}</span>
+            <span>Active Emergency Protocol Initiated</span>
           </div>
 
           <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-            {t.panic.heading}
+            🚨 PANIC: 112 & CAREGIVER DUAL CALL
           </h2>
           <p className="text-red-100 text-xs sm:text-sm mt-1 max-w-md font-medium">
             Emergency call to <strong>112</strong> has been placed and live SOS broadcast sent to <strong>{primaryContact.name} ({primaryContact.relation})</strong>.
@@ -218,7 +216,7 @@ export const PanicModal: React.FC = () => {
                   </span>
                 </div>
                 <h3 className="text-lg font-black text-slate-900 dark:text-white mt-1">
-                  {t.panic.call112Title}
+                  🚑 112 Ambulance & Police
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-300">
                   Government Emergency Response & Paramedic Dispatch line.
@@ -230,7 +228,7 @@ export const PanicModal: React.FC = () => {
                 className="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-xs sm:text-sm flex items-center justify-center space-x-2 shadow-md active:scale-95 transition"
               >
                 <PhoneCall className="w-4 h-4 animate-pulse" />
-                <span>{t.panic.redial112}</span>
+                <span>📞 Redial 112 Now</span>
               </button>
             </div>
 
@@ -281,7 +279,7 @@ export const PanicModal: React.FC = () => {
                   className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center justify-center space-x-2 shadow-md active:scale-95 transition cursor-pointer"
                 >
                   <PhoneCall className="w-4 h-4" />
-                  <span>{t.panic.callCaregiverLabel} {primaryContact.name} ({primaryContact.phone})</span>
+                  <span>📞 Call {primaryContact.name} ({primaryContact.phone})</span>
                 </button>
 
                 <button
@@ -298,7 +296,7 @@ export const PanicModal: React.FC = () => {
                   className="w-full py-2 px-3 rounded-xl bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-900/40 text-sky-800 dark:text-cyan-300 border border-sky-300 dark:border-cyan-700 font-bold text-xs flex items-center justify-center space-x-1.5 transition cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>{t.panic.sendSmsGps}</span>
+                  <span>✉️ Send SMS + Live GPS</span>
                 </button>
 
                 <button
@@ -307,7 +305,7 @@ export const PanicModal: React.FC = () => {
                   className="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-black text-[11px] flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 transition cursor-pointer"
                 >
                   <Radio className="w-3.5 h-3.5 animate-pulse" />
-                  <span>{t.panic.sendAll}</span>
+                  <span>🚨 SEND ALL: Call + SMS + Live GPS</span>
                 </button>
               </div>
             </div>
@@ -323,7 +321,7 @@ export const PanicModal: React.FC = () => {
                 <PhoneCall className="w-6 h-6 animate-pulse" />
               </div>
               <div>
-                <div>{t.panic.autoCallBoth}</div>
+                <div>🚨 AUTO-CALL BOTH: 112 + CAREGIVER</div>
                 <div className="text-xs text-red-100 font-normal">
                   Sequentially dials 112 & opens Caregiver {primaryContact.name}'s line
                 </div>
@@ -338,7 +336,7 @@ export const PanicModal: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black uppercase tracking-wider text-sky-900 dark:text-cyan-300 flex items-center space-x-1.5">
                   <Hospital className="w-4 h-4 text-sky-600 dark:text-cyan-400" />
-                  <span>{t.panic.hospitals5km} ({nearbyHospitals.length})</span>
+                  <span>Hospitals within 5 km ({nearbyHospitals.length})</span>
                 </span>
                 <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                   {nearbyHospitals[0].bedsAvailable} Beds • {nearbyHospitals[0].icuBeds} ICU

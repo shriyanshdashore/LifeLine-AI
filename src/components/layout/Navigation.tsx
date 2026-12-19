@@ -1,6 +1,5 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { getAppStrings } from '../../services/i18n';
 import {
   Home,
   LayoutDashboard,
@@ -19,31 +18,29 @@ import {
 } from 'lucide-react';
 
 export const Navigation: React.FC = () => {
-  const { activeTab, setActiveTab, safetyAlerts, elderlyMode, patientProfile } = useApp();
-  const t = getAppStrings(patientProfile.preferredLanguage);
-  const isHi = patientProfile.preferredLanguage === 'hi';
+  const { activeTab, setActiveTab, safetyAlerts, elderlyMode } = useApp();
 
   const navItems = [
-    { id: 'landing', label: isHi ? 'मुख्य पृष्ठ' : 'Front Page', icon: Home },
-    { id: 'dashboard', label: t.nav.dashboard, icon: LayoutDashboard },
-    { id: 'scanner', label: t.nav.scanner, icon: Camera },
-    { id: 'medicines', label: t.nav.medicines, icon: Pill },
-    { id: 'schedule', label: t.nav.schedule, icon: Clock },
+    { id: 'landing', label: 'Front Page', icon: Home },
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'scanner', label: 'Scan Prescription', icon: Camera },
+    { id: 'medicines', label: 'My Medicines', icon: Pill },
+    { id: 'schedule', label: "Today's Schedule", icon: Clock },
     {
       id: 'safety',
-      label: t.nav.safety,
+      label: 'Safety Alerts',
       icon: ShieldAlert,
       badge: safetyAlerts.length > 0 ? safetyAlerts.length : undefined,
       badgeColor: 'bg-amber-500',
     },
-    { id: 'compare', label: t.nav.compare, icon: GitCompare },
-    { id: 'history', label: t.nav.history, icon: History },
-    { id: 'caregiver', label: t.nav.caregiver, icon: Users },
-    { id: 'emergency', label: t.nav.emergency, icon: AlertOctagon, special: true },
-    { id: 'firstaid', label: t.nav.firstaid, icon: HeartPulse },
-    { id: 'assistant', label: t.nav.assistant, icon: MessageSquare },
-    { id: 'profile', label: t.nav.profile, icon: User },
-    { id: 'settings', label: t.nav.settings, icon: Settings },
+    { id: 'compare', label: 'Change Detector', icon: GitCompare },
+    { id: 'history', label: 'History & Adherence', icon: History },
+    { id: 'caregiver', label: 'Caregiver Mode', icon: Users },
+    { id: 'emergency', label: 'Emergency Brief', icon: AlertOctagon, special: true },
+    { id: 'firstaid', label: 'First-Aid Guide', icon: HeartPulse },
+    { id: 'assistant', label: 'Voice & Assistant', icon: MessageSquare },
+    { id: 'profile', label: 'Profile & Health ID', icon: User },
+    { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
   return (
