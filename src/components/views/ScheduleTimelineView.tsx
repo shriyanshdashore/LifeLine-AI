@@ -276,9 +276,18 @@ export const ScheduleTimelineView: React.FC = () => {
             )}
           </span>
         </div>
-        <span className="text-[11px] font-semibold text-sky-700 dark:text-cyan-400 shrink-0">
-          Auto-Reminder + 15m Caregiver SMS Escalation
-        </span>
+        <div className="flex items-center space-x-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => requestNotificationPermission()}
+            className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] transition cursor-pointer"
+          >
+            🔔 Allow OS Notifications
+          </button>
+          <span className="text-[11px] font-semibold text-sky-700 dark:text-cyan-400">
+            Repeats every 60s until Taken
+          </span>
+        </div>
       </div>
 
       {/* FILTER BUTTONS */}

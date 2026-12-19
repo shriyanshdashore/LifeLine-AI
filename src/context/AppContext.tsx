@@ -230,7 +230,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [addMedicationModalOpen, setAddMedicationModalOpen] = useState<boolean>(false);
   const [activeReminderSlot, setActiveReminderSlot] = useState<ScheduleSlot | null>(null);
   const [missedDoseAlertSlot, setMissedDoseAlertSlot] = useState<ScheduleSlot | null>(null);
-  const remindedSlotIdsRef = useRef<Set<string>>(new Set());
+  const lastRemindedAtRef = useRef<Record<string, number>>({});
   const snoozeUntilRef = useRef<Record<string, number>>({});
 
   const dismissActiveReminder = () => setActiveReminderSlot(null);
@@ -408,15 +408,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setNotifications((prev) => [newNotif, ...prev]);
 
-    // Browser Notification API
+    // Browser / Service Worker Notification API (works even when tab is minimized/backgrounded)
     if ('Notification' in window && Notification.permission === 'granted') {
-      try {
-        new Notification(title, {
-          body: message,
-          icon: '/favicon.ico',
-        });
-      } catch (e) {
-        console.warn('Web notification dispatch error', e);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.ready
+          .then((reg) => {
+            reg.showNotification(title, {
+              body: message,
+              icon: '/vite.svg',
+              tag: `lifeline-${type}-${Date.now()}`,
+              requireInteraction: type === 'reminder' || type === 'panic',
+            });
+          })
+          .catch(() => {
+            try {
+              new Notification(title, { body: message, icon: '/vite.svg' });
+            } catch {
+              // ignore
+            }
+          });
+      } else {
+        try {
+          new Notification(title, { body: message, icon: '/vite.svg' });
+        } catch (e) {
+          console.warn('Web notification dispatch error', e);
+        }
       }
     }
   };
@@ -596,20 +612,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     openSmsSos(primaryCaregiver.phone, smsBody, autoTriggered);
   };
 
-  // Real Device-Clock Automated Reminder & 15-Minute Missed-Dose Escalation Timer
+  // Sync upcoming schedule with Service Worker for background/closed-tab Notification Triggers
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const now = new Date();
+    const items = schedule
+      .filter((s) => s.status !== 'taken' && s.status !== 'skipped')
+      .map((s) => {
+        const dt = parseScheduledTimeToday(s.scheduledTime, now);
+        return {
+          id: s.id,
+          medicationName: s.medicationName,
+          strength: s.strength,
+          dosage: s.dosage,
+          scheduledTime: s.scheduledTime,
+          triggerAtMs: dt ? dt.getTime() : 0,
+        };
+      })
+      .filter((item) => item.triggerAtMs > Date.now());
+
+    navigator.serviceWorker.ready
+      .then((reg) => {
+        reg.active?.postMessage({ type: 'SYNC_SCHEDULE', items });
+      })
+      .catch(() => {
+        // ignore if SW not ready yet
+      });
+  }, [schedule]);
+
+  // Real Device-Clock Automated Reminder (repeats every 60s until Taken) & Caregiver SMS Escalation
   useEffect(() => {
     const runDeviceClockCheck = () => {
       const now = new Date();
       const nowMs = now.getTime();
 
       for (const slot of schedule) {
-        if (slot.status === 'taken' || slot.status === 'skipped') continue;
+        if (slot.status === 'taken' || slot.status === 'skipped') {
+          delete lastRemindedAtRef.current[slot.id];
+          continue;
+        }
 
         // 1. Check real 15-minute snooze timer
         const snoozeDeadline = snoozeUntilRef.current[slot.id];
         if (slot.status === 'snoozed' && snoozeDeadline) {
           if (nowMs >= snoozeDeadline) {
             delete snoozeUntilRef.current[slot.id];
+            lastRemindedAtRef.current[slot.id] = nowMs;
             playAlertChime('reminder');
             setActiveReminderSlot(slot);
             addNotification(
@@ -625,10 +673,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!scheduledAt) continue;
 
         const diffMs = nowMs - scheduledAt.getTime();
+        const lastReminded = lastRemindedAtRef.current[slot.id] || 0;
 
-        // 2. Automated On-Time Reminder (within 0 to 15 minutes of scheduled time)
-        if (diffMs >= 0 && diffMs <= 15 * 60 * 1000 && !remindedSlotIdsRef.current.has(slot.id)) {
-          remindedSlotIdsRef.current.add(slot.id);
+        // 2. Persistent Reminder: repeats every 60s up to 4 hours until patient marks Taken/Skipped!
+        if (diffMs >= 0 && diffMs <= 4 * 60 * 60 * 1000 && nowMs - lastReminded >= 60 * 1000) {
+          lastRemindedAtRef.current[slot.id] = nowMs;
           playAlertChime('reminder');
           setActiveReminderSlot(slot);
           addNotification(
