@@ -22,10 +22,21 @@ import { LoginPage } from './components/auth/LoginPage';
 import { AddMedicationModal } from './components/medications/AddMedicationModal';
 import { CursorSpotlightGlow } from './components/common/CursorSpotlightGlow';
 import { AntigravityParticleCanvas } from './components/common/AntigravityParticleCanvas';
-import { Mic } from 'lucide-react';
+import { Mic, BellRing, AlertTriangle, CheckCircle2, Send, X } from 'lucide-react';
 
 const MainLayout: React.FC = () => {
-  const { activeTab, setActiveTab, isAuthenticated, darkMode } = useApp();
+  const {
+    activeTab,
+    setActiveTab,
+    isAuthenticated,
+    darkMode,
+    activeReminderSlot,
+    dismissActiveReminder,
+    missedDoseAlertSlot,
+    dismissMissedDoseAlert,
+    sendMissedDoseSmsToCaregiver,
+    markDose,
+  } = useApp();
 
   if (activeTab === 'landing') {
     return (
@@ -89,6 +100,93 @@ const MainLayout: React.FC = () => {
       <div className="relative z-40">
         <Header />
       </div>
+
+      {/* Global Automated Device-Clock Reminder & Missed-Dose Banners */}
+      {(activeReminderSlot || missedDoseAlertSlot) && (
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-3 space-y-2 relative z-30">
+          {activeReminderSlot && (
+            <div className="bg-slate-900 dark:bg-sky-950 text-white p-3.5 rounded-2xl shadow-lg border border-sky-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in slide-in-from-top-2">
+              <div className="flex items-center space-x-3">
+                <BellRing className="w-5 h-5 text-sky-400 animate-bounce shrink-0" />
+                <div className="text-xs">
+                  <div className="font-black">
+                    ⏰ Medicine Time ({activeReminderSlot.scheduledTime}): {activeReminderSlot.medicationName}
+                  </div>
+                  <div className="text-slate-300">
+                    Take {activeReminderSlot.dosage} ({activeReminderSlot.strength})
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center space-x-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => markDose(activeReminderSlot.id, 'taken')}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs inline-flex items-center space-x-1 cursor-pointer"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>✓ Taken</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => markDose(activeReminderSlot.id, 'snoozed')}
+                  className="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs cursor-pointer"
+                >
+                  Snooze 15m
+                </button>
+                <button
+                  type="button"
+                  onClick={dismissActiveReminder}
+                  className="p-1 text-slate-400 hover:text-white cursor-pointer"
+                  aria-label="Dismiss reminder"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {missedDoseAlertSlot && (
+            <div className="bg-amber-50 dark:bg-amber-950/80 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-100 p-3.5 rounded-2xl shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in slide-in-from-top-2">
+              <div className="flex items-center space-x-3">
+                <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                <div className="text-xs">
+                  <div className="font-black">
+                    ⚠️ Missed Dose ({missedDoseAlertSlot.scheduledTime}): {missedDoseAlertSlot.medicationName}
+                  </div>
+                  <div className="text-amber-800 dark:text-amber-200/90">
+                    Unconfirmed past 15-min grace period. Send SMS alert to your caregiver?
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center space-x-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => sendMissedDoseSmsToCaregiver(missedDoseAlertSlot)}
+                  className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs inline-flex items-center space-x-1 cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Send Caregiver SMS</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => markDose(missedDoseAlertSlot.id, 'taken')}
+                  className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer"
+                >
+                  ✓ Taken
+                </button>
+                <button
+                  type="button"
+                  onClick={dismissMissedDoseAlert}
+                  className="p-1 text-amber-700 dark:text-amber-300 hover:opacity-75 cursor-pointer"
+                  aria-label="Dismiss missed dose alert"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Main Container */}
       <div className="flex-1 flex max-w-7xl w-full mx-auto pb-20 md:pb-8 relative z-10">

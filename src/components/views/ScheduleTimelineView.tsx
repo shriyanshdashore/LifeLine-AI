@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Clock,
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { playAlertChime } from '../../services/speechAssistant';
 import { getPillVisualSpec, PillVisualSpec } from '../../services/pillVisuals';
+import { getNextScheduledDose } from '../../services/reminderScheduler';
 import { ScheduleSlot } from '../../types';
 
 const PillGraphic: React.FC<{ spec: PillVisualSpec; large?: boolean }> = ({ spec, large = false }) => {
@@ -127,6 +128,14 @@ export const ScheduleTimelineView: React.FC = () => {
   const [reminderSimulated, setReminderSimulated] = useState<boolean>(false);
   const [visualCheckSlot, setVisualCheckSlot] = useState<ScheduleSlot | null>(null);
   const [visuallyVerifiedIds, setVisuallyVerifiedIds] = useState<Record<string, boolean>>({});
+  const [deviceNow, setDeviceNow] = useState<Date>(() => new Date());
+
+  useEffect(() => {
+    const t = setInterval(() => setDeviceNow(new Date()), 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  const nextDoseInfo = getNextScheduledDose(schedule, deviceNow);
 
   // Group by periods
   const periods = [
@@ -244,6 +253,33 @@ export const ScheduleTimelineView: React.FC = () => {
           </div>
         );
       })()}
+
+      {/* LIVE DEVICE CLOCK & AUTOMATED REMINDER TIMER STATUS */}
+      <div className="bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div className="flex items-center space-x-2 text-sky-900 dark:text-cyan-200">
+          <Clock className="w-4 h-4 text-sky-600 dark:text-cyan-400 shrink-0" />
+          <span>
+            <strong>Device Timer Active:</strong>{' '}
+            {deviceNow.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {nextDoseInfo ? (
+              <>
+                {' '}• Next: <strong>{nextDoseInfo.slot.medicationName}</strong> at {nextDoseInfo.slot.scheduledTime} (
+                {nextDoseInfo.minutesUntil > 0
+                  ? `in ${nextDoseInfo.minutesUntil}m`
+                  : nextDoseInfo.minutesUntil === 0
+                  ? 'Due Now!'
+                  : `${Math.abs(nextDoseInfo.minutesUntil)}m overdue`}
+                )
+              </>
+            ) : (
+              ' • All scheduled doses for today handled!'
+            )}
+          </span>
+        </div>
+        <span className="text-[11px] font-semibold text-sky-700 dark:text-cyan-400 shrink-0">
+          Auto-Reminder + 15m Caregiver SMS Escalation
+        </span>
+      </div>
 
       {/* FILTER BUTTONS */}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -384,15 +420,15 @@ export const ScheduleTimelineView: React.FC = () => {
                       Skip
                     </button>
 
-                    {/* Escalate to Caregiver (Requirement #11) */}
+                    {/* Escalate to Caregiver (SMS) */}
                     {!slot.escalatedToCaregiver && (
                       <button
                         onClick={() => escalateMissedDose(slot.id)}
-                        title="Alert primary caregiver of missed or delayed dose"
-                        className="px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-cyan-950/60 hover:bg-indigo-100 dark:hover:bg-cyan-900/60 text-indigo-700 dark:text-cyan-300 font-medium text-xs flex items-center space-x-1 transition"
+                        title="Send Missed-Dose SMS Alert to Primary Caregiver"
+                        className="px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-cyan-950/60 hover:bg-indigo-100 dark:hover:bg-cyan-900/60 text-indigo-700 dark:text-cyan-300 font-medium text-xs flex items-center space-x-1 transition cursor-pointer"
                       >
                         <UserCheck className="w-3.5 h-3.5" />
-                        <span>Notify Caregiver</span>
+                        <span>Notify Caregiver (SMS)</span>
                       </button>
                     )}
                   </>

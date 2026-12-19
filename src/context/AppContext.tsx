@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import {
   PatientProfile,
   Medication,
@@ -25,6 +25,8 @@ import {
 import { evaluateMedicationSafety } from '../services/safetyEngine';
 import { ExtractedMedicationDraft, convertDraftsToMedications } from '../services/aiScanner';
 import { playAlertChime } from '../services/speechAssistant';
+import { parseScheduledTimeToday, buildMissedDoseSms } from '../services/reminderScheduler';
+import { openSmsSos } from '../services/locationService';
 import confetti from 'canvas-confetti';
 
 interface AppContextType {
@@ -50,7 +52,12 @@ interface AppContextType {
   
   // Actions
   markDose: (slotId: string, status: DoseStatus) => void;
-  escalateMissedDose: (slotId: string) => void;
+  escalateMissedDose: (slotId: string, autoTriggered?: boolean) => void;
+  activeReminderSlot: ScheduleSlot | null;
+  dismissActiveReminder: () => void;
+  missedDoseAlertSlot: ScheduleSlot | null;
+  dismissMissedDoseAlert: () => void;
+  sendMissedDoseSmsToCaregiver: (slot: ScheduleSlot) => void;
   confirmPrescriptionDrafts: (
     drafts: ExtractedMedicationDraft[],
     meta: { doctorName: string; doctorPhone?: string; clinic: string; prescriptionDate: string; rawNotes: string }
@@ -221,6 +228,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [darkMode, setDarkMode] = useState<boolean>(saved?.darkMode ?? false);
   const [addMedicationModalOpen, setAddMedicationModalOpen] = useState<boolean>(false);
+  const [activeReminderSlot, setActiveReminderSlot] = useState<ScheduleSlot | null>(null);
+  const [missedDoseAlertSlot, setMissedDoseAlertSlot] = useState<ScheduleSlot | null>(null);
+  const remindedSlotIdsRef = useRef<Set<string>>(new Set());
+  const snoozeUntilRef = useRef<Record<string, number>>({});
+
+  const dismissActiveReminder = () => setActiveReminderSlot(null);
+  const dismissMissedDoseAlert = () => setMissedDoseAlertSlot(null);
 
   // Sync dark mode class to html and body
   useEffect(() => {
@@ -438,6 +452,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 
     if (status === 'taken' || status === 'skipped') {
+      if (activeReminderSlot?.id === slotId) setActiveReminderSlot(null);
+      if (missedDoseAlertSlot?.id === slotId) setMissedDoseAlertSlot(null);
+      delete snoozeUntilRef.current[slotId];
+
       const todayKey = new Date().toISOString().split('T')[0];
       const historyItem: DoseHistoryEntry = {
         id: `dh-${Date.now()}-${slot.id}`,
@@ -489,6 +507,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       setAuditLogs((prev) => [newLog, ...prev]);
     } else if (status === 'snoozed') {
+      if (activeReminderSlot?.id === slotId) setActiveReminderSlot(null);
+      snoozeUntilRef.current[slotId] = Date.now() + 15 * 60 * 1000;
       playAlertChime('reminder');
       addNotification(
         '⏳ Reminder Snoozed',
@@ -498,8 +518,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Escalate Missed Dose to Caregiver
-  const escalateMissedDose = (slotId: string) => {
+  const getPrimaryCaregiverContact = () => {
+    const cg =
+      caregivers.find((c) => c.id === primaryCaregiverId) ||
+      caregivers.find((c) => c.notifyOnMissed) ||
+      caregivers[0];
+    if (cg) return cg;
+    const ec = patientProfile.emergencyContacts[0];
+    return ec
+      ? { id: ec.id, name: ec.name, relation: ec.relation, phone: ec.phone }
+      : { id: 'cg-default', name: 'Amit Sharma', relation: 'Son', phone: '+91 98765 43210' };
+  };
+
+  const sendMissedDoseSmsToCaregiver = (slot: ScheduleSlot) => {
+    const cg = getPrimaryCaregiverContact();
+    const smsBody = buildMissedDoseSms({
+      patientName: patientProfile.name,
+      slot,
+      caregiverName: cg.name,
+      lat: patientProfile.lastKnownLocation?.lat,
+      lng: patientProfile.lastKnownLocation?.lng,
+    });
+    addNotification(
+      '📩 Caregiver SMS Opened',
+      `Prepared missed-dose SMS for ${cg.name} (${cg.phone}) regarding ${slot.medicationName}.`,
+      'escalation'
+    );
+    openSmsSos(cg.phone, smsBody, false);
+  };
+
+  // Escalate Missed Dose to Caregiver (sends SMS alert + logs audit)
+  const escalateMissedDose = (slotId: string, autoTriggered = false) => {
     const slot = schedule.find((s) => s.id === slotId);
     if (!slot) return;
 
@@ -515,25 +564,91 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       )
     );
 
-    const primaryCaregiver = caregivers.find((c) => c.notifyOnMissed) || caregivers[0];
-    const caregiverName = primaryCaregiver ? primaryCaregiver.name : 'Emergency Contact';
+    const primaryCaregiver = getPrimaryCaregiverContact();
+    const caregiverName = primaryCaregiver.name;
+    const smsBody = buildMissedDoseSms({
+      patientName: patientProfile.name,
+      slot,
+      caregiverName,
+      lat: patientProfile.lastKnownLocation?.lat,
+      lng: patientProfile.lastKnownLocation?.lng,
+    });
+
+    setMissedDoseAlertSlot(slot);
 
     const log: AuditLog = {
       id: `log-${Date.now()}`,
       timestamp: new Date().toLocaleString(),
-      action: 'Caregiver Escalation Sent',
+      action: autoTriggered ? 'Auto Caregiver SMS Escalation' : 'Caregiver Escalation Sent',
       category: 'caregiver',
-      details: `Alert dispatched to ${caregiverName} regarding unconfirmed ${slot.medicationName} dose.`,
-      actor: 'system',
+      details: `Missed-dose SMS alert prepared for ${caregiverName} (${primaryCaregiver.phone}) regarding ${slot.medicationName}.`,
+      actor: autoTriggered ? 'system' : 'patient',
     };
     setAuditLogs((prev) => [log, ...prev]);
 
     addNotification(
-      '👨‍👩‍👦 Caregiver Escalation Dispatched',
-      `Alert notification sent to ${caregiverName} regarding unconfirmed ${slot.medicationName} dose.`,
+      '👨‍👩‍👦 Caregiver Missed-Dose Alert',
+      `SMS alert triggered for ${caregiverName} (${primaryCaregiver.phone}) for ${slot.medicationName}.`,
       'escalation'
     );
+
+    // On direct user click, open SMS app immediately; on background timer, attempt anchor trigger
+    openSmsSos(primaryCaregiver.phone, smsBody, autoTriggered);
   };
+
+  // Real Device-Clock Automated Reminder & 15-Minute Missed-Dose Escalation Timer
+  useEffect(() => {
+    const runDeviceClockCheck = () => {
+      const now = new Date();
+      const nowMs = now.getTime();
+
+      for (const slot of schedule) {
+        if (slot.status === 'taken' || slot.status === 'skipped') continue;
+
+        // 1. Check real 15-minute snooze timer
+        const snoozeDeadline = snoozeUntilRef.current[slot.id];
+        if (slot.status === 'snoozed' && snoozeDeadline) {
+          if (nowMs >= snoozeDeadline) {
+            delete snoozeUntilRef.current[slot.id];
+            playAlertChime('reminder');
+            setActiveReminderSlot(slot);
+            addNotification(
+              `🔔 Snooze Ended: ${slot.medicationName}`,
+              `Time to take ${slot.medicationName} (${slot.strength}) — ${slot.dosage}.`,
+              'reminder'
+            );
+          }
+          continue;
+        }
+
+        const scheduledAt = parseScheduledTimeToday(slot.scheduledTime, now);
+        if (!scheduledAt) continue;
+
+        const diffMs = nowMs - scheduledAt.getTime();
+
+        // 2. Automated On-Time Reminder (within 0 to 15 minutes of scheduled time)
+        if (diffMs >= 0 && diffMs <= 15 * 60 * 1000 && !remindedSlotIdsRef.current.has(slot.id)) {
+          remindedSlotIdsRef.current.add(slot.id);
+          playAlertChime('reminder');
+          setActiveReminderSlot(slot);
+          addNotification(
+            `⏰ Medicine Time: ${slot.medicationName}`,
+            `Scheduled for ${slot.scheduledTime}: Take ${slot.dosage} (${slot.strength}).`,
+            'reminder'
+          );
+        }
+
+        // 3. Automated Missed-Dose Escalation (> 15 minutes overdue and not yet escalated)
+        if (diffMs > 15 * 60 * 1000 && !slot.escalatedToCaregiver) {
+          escalateMissedDose(slot.id, true);
+        }
+      }
+    };
+
+    runDeviceClockCheck();
+    const timer = setInterval(runDeviceClockCheck, 15000);
+    return () => clearInterval(timer);
+  }, [schedule, caregivers, primaryCaregiverId, patientProfile.name]);
 
   // Confirm Prescriptions Drafts into active profile
   const confirmPrescriptionDrafts = (
@@ -856,6 +971,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         prevDemoStep,
         markDose,
         escalateMissedDose,
+        activeReminderSlot,
+        dismissActiveReminder,
+        missedDoseAlertSlot,
+        dismissMissedDoseAlert,
+        sendMissedDoseSmsToCaregiver,
         confirmPrescriptionDrafts,
         resetDemoData,
         addNotification,
