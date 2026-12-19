@@ -1,7 +1,7 @@
 @echo off
 title LifeLine AI - Launch Server
 echo ==============================================
-echo    Starting LifeLine AI (PS6 Safety MVP)
+echo    Starting LifeLine AI (Medication Safety Platform)
 echo ==============================================
 echo.
 cd /d "%~dp0"

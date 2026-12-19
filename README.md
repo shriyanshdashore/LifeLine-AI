@@ -1,7 +1,6 @@
 # LifeLine AI 🛡️
 > **Right Medicine. Right Time. Right Help.**  
-> *AI-Powered Medication Safety & Emergency Assistance Platform for Patients and Caregivers.*  
-> **Problem Statement:** PS6 — Platform for Patient Prescription Safety Verification
+> *AI-Powered Medication Safety & Emergency Assistance Platform for Patients and Caregivers.*
 
 ---
 
@@ -26,7 +25,7 @@ SCAN → UNDERSTAND → SAFETY CHECK → SCHEDULE → REMIND → TRACK → ESCAL
 * **Doctor Contact Tracking**: Save the prescribing doctor's name and phone number (`tel:` speed dial) alongside each prescription.
 * **Strict Verification Guardrail**: Extracted information is presented in editable review cards with confidence scoring. AI-generated medicines are **never silently added** to the patient profile without explicit user review.
 
-### 2. 🛡️ Medication Safety Engine (PS6 Core)
+### 2. 🛡️ Medication Safety Engine
 * **Clinical Verification**: Evaluates combinations using a trusted clinical interaction dataset based on NLM / RxNorm standards.
 * **Clear Severity Badging**:
   * 🟢 **No major warning found**

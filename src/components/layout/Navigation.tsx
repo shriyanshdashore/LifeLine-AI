@@ -91,11 +91,11 @@ export const Navigation: React.FC = () => {
           </nav>
         </div>
 
-        {/* Prescription Verification PS6 Badge & Hospital Status */}
+        {/* Prescription Verification Badge & Hospital Status */}
         <div className="mt-auto p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 space-y-1">
           <div className="flex items-center space-x-1.5 font-semibold text-slate-700 dark:text-slate-300 text-[11px]">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            <span>PS6 Safety Active</span>
+            <span>Safety Engine Active</span>
           </div>
           <p className="text-[10px] leading-relaxed text-slate-400 dark:text-slate-500">
             Real-time drug interaction monitoring online.

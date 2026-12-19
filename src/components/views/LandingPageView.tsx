@@ -71,7 +71,7 @@ export const LandingPageView: React.FC = () => {
           <div className="flex items-center space-x-3 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
             <LifeLineLogo size="md" />
             <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
-              PS6 Safety Platform
+              AI Safety Platform
             </span>
           </div>
 
@@ -143,7 +143,7 @@ export const LandingPageView: React.FC = () => {
             {/* Innovation Badge */}
             <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-slate-100/90 dark:bg-slate-800/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>PS6: Prescription Safety & Emergency Assistance</span>
+              <span>Prescription Safety & Emergency Assistance</span>
               <span className="text-slate-400">•</span>
               <span className="text-sky-600 dark:text-sky-400 font-bold">112 Dispatch Ready</span>
               <span className="hidden md:inline-flex text-[10px] px-2 py-0.5 rounded-full bg-cyan-100 dark:bg-cyan-950/80 text-cyan-800 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800">
@@ -309,7 +309,7 @@ export const LandingPageView: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="text-center max-w-xl mx-auto space-y-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
-              The PS6 Product Journey
+              The Patient Safety Journey
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               From Prescription to Dispatch
@@ -530,7 +530,7 @@ export const LandingPageView: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center space-x-2">
             <LifeLineLogo size="sm" />
-            <span>• PS6 Medication Safety & Emergency Assistance</span>
+            <span>• Medication Safety & Emergency Assistance</span>
           </div>
 
           <div className="flex items-center space-x-4">

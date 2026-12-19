@@ -465,7 +465,7 @@ export const LoginPage: React.FC = () => {
 
       {/* Footer Branding */}
       <footer className="max-w-6xl w-full mx-auto text-center pt-4 text-xs text-slate-500 relative z-10">
-        <p>LifeLine AI • PS6 Prescription Safety Verification & Emergency Assistance Platform</p>
+        <p>LifeLine AI • Prescription Safety Verification & Emergency Assistance Platform</p>
       </footer>
     </div>
   );
