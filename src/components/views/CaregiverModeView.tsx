@@ -20,11 +20,17 @@ export const CaregiverModeView: React.FC = () => {
     caregivers,
     addCaregiver,
     deleteCaregiver,
+    setPrimaryPanicCaregiver,
     schedule,
     safetyAlerts,
     patientProfile,
     elderlyMode,
   } = useApp();
+
+  const primaryPhone =
+    patientProfile.emergencyContacts.find((c) => c.isPrimary)?.phone ||
+    patientProfile.emergencyContacts[0]?.phone ||
+    caregivers[0]?.phone;
 
   const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
   const [newCgName, setNewCgName] = useState('');
@@ -202,14 +208,34 @@ export const CaregiverModeView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Preferences */}
-              <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex flex-wrap gap-1.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                <span className={`px-2 py-0.5 rounded-md ${cg.notifyOnMissed ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300' : 'bg-slate-100 dark:bg-slate-800'}`}>
-                  Missed Dose Alerts: {cg.notifyOnMissed ? 'Yes' : 'No'}
-                </span>
-                <span className={`px-2 py-0.5 rounded-md ${cg.notifyOnPanic ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300' : 'bg-slate-100 dark:bg-slate-800'}`}>
-                  Panic Alarms: {cg.notifyOnPanic ? 'Yes' : 'No'}
-                </span>
+              {/* Preferences & Quick Call / PANIC Primary */}
+              <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap gap-1.5">
+                  <span className={`px-2 py-0.5 rounded-md ${cg.notifyOnMissed ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300' : 'bg-slate-100 dark:bg-slate-800'}`}>
+                    Missed Alerts: {cg.notifyOnMissed ? 'Yes' : 'No'}
+                  </span>
+                  {cg.phone === primaryPhone ? (
+                    <span className="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 font-bold">
+                      🚨 PANIC Primary
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setPrimaryPanicCaregiver(cg.id)}
+                      className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-700 dark:hover:text-rose-300 font-semibold transition cursor-pointer"
+                    >
+                      Set PANIC Primary
+                    </button>
+                  )}
+                </div>
+
+                <a
+                  href={`tel:${cg.phone}`}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center space-x-1 transition"
+                >
+                  <PhoneCall className="w-3 h-3" />
+                  <span>Call</span>
+                </a>
               </div>
             </div>
           ))}

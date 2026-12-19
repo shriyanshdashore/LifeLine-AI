@@ -24,6 +24,7 @@ export const PanicModal: React.FC = () => {
     setPanicModalOpen,
     patientProfile,
     setPatientProfile,
+    caregivers,
     setActiveTab,
     addNotification,
   } = useApp();
@@ -32,10 +33,17 @@ export const PanicModal: React.FC = () => {
   const [call112Status, setCall112Status] = useState<'dialing' | 'connected'>('dialing');
   const [caregiverStatus, setCaregiverStatus] = useState<'alerted' | 'calling'>('alerted');
 
-  const primaryContact =
-    patientProfile.emergencyContacts.find((c) => c.isPrimary) ||
-    patientProfile.emergencyContacts[0] ||
-    { name: 'Amit Sharma', relation: 'Son', phone: '+91 98765 43210' };
+  const primaryEmergencyContact = patientProfile.emergencyContacts.find((c) => c.isPrimary);
+  const matchedCaregiver =
+    (primaryEmergencyContact && caregivers.find((c) => c.phone === primaryEmergencyContact.phone)) ||
+    caregivers.find((c) => c.notifyOnPanic) ||
+    caregivers[0];
+
+  const primaryContact = matchedCaregiver
+    ? { name: matchedCaregiver.name, relation: matchedCaregiver.relation, phone: matchedCaregiver.phone }
+    : primaryEmergencyContact ||
+      patientProfile.emergencyContacts[0] ||
+      { name: 'Amit Sharma', relation: 'Son', phone: '+91 98765 43210' };
 
   // Loop siren audio & refresh live GPS while emergency modal is active
   useEffect(() => {

@@ -71,6 +71,7 @@ interface AppContextType {
   triggerPanicAlert: () => void;
   addCaregiver: (caregiver: Omit<Caregiver, 'id' | 'status'>) => void;
   deleteCaregiver: (caregiverId: string) => void;
+  setPrimaryPanicCaregiver: (caregiverId: string) => void;
   doseHistory: DoseHistoryEntry[];
   lastScheduleResetDate: string;
   usersList: PatientProfile[];
@@ -601,10 +602,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     playAlertChime('panic');
     setPanicModalOpen(true);
 
-    const primaryContact =
-      patientProfile.emergencyContacts.find((c) => c.isPrimary) ||
-      patientProfile.emergencyContacts[0] ||
-      { name: 'Amit Sharma', relation: 'Son', phone: '+91 98765 43210' };
+    const activeCaregiver = caregivers.find((c) => c.notifyOnPanic) || caregivers[0];
+    const primaryContact = activeCaregiver
+      ? { name: activeCaregiver.name, relation: activeCaregiver.relation, phone: activeCaregiver.phone }
+      : patientProfile.emergencyContacts.find((c) => c.isPrimary) ||
+        patientProfile.emergencyContacts[0] ||
+        { name: 'Amit Sharma', relation: 'Son', phone: '+91 98765 43210' };
 
     // Trigger direct emergency call to 112 on device
     try {
@@ -637,14 +640,54 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status: 'connected',
     };
     setCaregivers((prev) => [...prev, newCg]);
-    addNotification('👨‍👩‍👦 Safety Circle Updated', `${newCg.name} added to your caregiver circle.`, 'system');
+    setPatientProfile((prev) => ({
+      ...prev,
+      emergencyContacts: [
+        ...prev.emergencyContacts,
+        {
+          id: newCg.id,
+          name: newCg.name,
+          relation: newCg.relation,
+          phone: newCg.phone,
+          isPrimary: prev.emergencyContacts.length === 0,
+        },
+      ],
+    }));
+    addNotification('👨‍👩‍👦 Safety Circle Updated', `${newCg.name} added to your caregiver circle & PANIC contacts.`, 'system');
   };
 
   const deleteCaregiver = (caregiverId: string) => {
     const target = caregivers.find((c) => c.id === caregiverId);
     setCaregivers((prev) => prev.filter((c) => c.id !== caregiverId));
+    setPatientProfile((prev) => ({
+      ...prev,
+      emergencyContacts: prev.emergencyContacts.filter((c) => c.id !== caregiverId && c.name !== target?.name),
+    }));
     if (target) {
       addNotification('🗑️ Caregiver Removed', `${target.name} removed from your safety circle.`, 'system');
+    }
+  };
+
+  const setPrimaryPanicCaregiver = (caregiverId: string) => {
+    setCaregivers((prev) =>
+      prev.map((c) => ({
+        ...c,
+        notifyOnPanic: c.id === caregiverId ? true : c.notifyOnPanic,
+      }))
+    );
+    const chosen = caregivers.find((c) => c.id === caregiverId);
+    if (chosen) {
+      setPatientProfile((prev) => {
+        const exists = prev.emergencyContacts.some((ec) => ec.phone === chosen.phone);
+        const updatedContacts = exists
+          ? prev.emergencyContacts.map((ec) => ({ ...ec, isPrimary: ec.phone === chosen.phone }))
+          : [
+              { id: chosen.id, name: chosen.name, relation: chosen.relation, phone: chosen.phone, isPrimary: true },
+              ...prev.emergencyContacts.map((ec) => ({ ...ec, isPrimary: false })),
+            ];
+        return { ...prev, emergencyContacts: updatedContacts };
+      });
+      addNotification('🚨 PANIC Primary Updated', `${chosen.name} (${chosen.phone}) is now primary for PANIC calls.`, 'system');
     }
   };
 
@@ -819,6 +862,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         triggerPanicAlert,
         addCaregiver,
         deleteCaregiver,
+        setPrimaryPanicCaregiver,
         doseHistory,
         lastScheduleResetDate,
         currentUser,
