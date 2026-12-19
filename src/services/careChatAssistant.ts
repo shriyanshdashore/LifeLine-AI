@@ -14,36 +14,20 @@ export interface CareChatContext {
  * along with current medication & schedule status.
  */
 export function buildCareChatSummary(ctx: CareChatContext): string {
-  const { careMessages, patientProfile, medications, schedule } = ctx;
-  const docMsgs = careMessages.filter((m) => m.senderRole === 'doctor');
-  const cgMsgs = careMessages.filter((m) => m.senderRole === 'caregiver');
-  const ptMsgs = careMessages.filter((m) => m.senderRole === 'patient');
+  const { careMessages, patientProfile, schedule } = ctx;
+  const docMsg = careMessages.find((m) => m.senderRole === 'doctor');
+  const cgMsg = careMessages.find((m) => m.senderRole === 'caregiver');
+  const ptMsg = careMessages.find((m) => m.senderRole === 'patient');
 
   const takenCount = schedule.filter((s) => s.status === 'taken').length;
-  const pendingList = schedule
-    .filter((s) => s.status !== 'taken' && s.status !== 'skipped')
-    .map((s) => `${s.medicationName} (${s.scheduledTime})`);
+  const nextPending = schedule.find((s) => s.status !== 'taken' && s.status !== 'skipped');
 
   const lines: string[] = [
-    `📋 3-Way Care Chat Summary for ${patientProfile.name}:`,
-    '',
-    `🩺 Doctor (${patientProfile.physicianName || 'Attending Physician'}):`,
-    ...(docMsgs.length > 0
-      ? docMsgs.slice(0, 4).map((m) => `• [${m.timestamp}] ${m.message}`)
-      : ['• No doctor messages recorded in chat yet.']),
-    '',
-    `👨‍👩‍👦 Caregiver Updates:`,
-    ...(cgMsgs.length > 0
-      ? cgMsgs.slice(0, 4).map((m) => `• [${m.timestamp}] ${m.senderName}: ${m.message}`)
-      : ['• No caregiver messages recorded yet.']),
-    '',
-    `👤 Patient Notes:`,
-    ...(ptMsgs.length > 0
-      ? ptMsgs.slice(0, 4).map((m) => `• [${m.timestamp}] ${m.message}`)
-      : ['• No patient messages recorded yet.']),
-    '',
-    `💊 Medications & Today's Status: ${takenCount}/${schedule.length} doses taken (${medications.length} active meds).`,
-    ...(pendingList.length > 0 ? [`⏳ Remaining today: ${pendingList.join(', ')}`] : ['✅ All doses for today completed!']),
+    `Quick recap for ${patientProfile.name}:`,
+    docMsg ? `🩺 Doc: ${docMsg.message}` : `🩺 Doc: No new notes yet.`,
+    cgMsg ? `👨‍👩‍👦 ${cgMsg.senderName.split(' ')[0]}: ${cgMsg.message}` : `👨‍👩‍👦 Caregiver: No updates yet.`,
+    ...(ptMsg ? [`👤 You: ${ptMsg.message}`] : []),
+    `💊 Today: ${takenCount}/${schedule.length} taken${nextPending ? ` • Next: ${nextPending.medicationName} (${nextPending.scheduledTime})` : ' • All done! ✅'}`,
   ];
 
   return lines.join('\n');
@@ -74,7 +58,7 @@ export async function answerCareChatQuestion(question: string, ctx: CareChatCont
         .map((s) => `- ${s.scheduledTime}: ${s.medicationName} ${s.strength} [${s.status}]`)
         .join('\n');
 
-      const prompt = `You are LifeLine AI Care Assistant. Answer the user's question accurately, concisely, and helpfully using ONLY the provided 3-way Care Chat transcript and patient clinical context below. Do not invent facts.
+      const prompt = `You are LifeLine AI, a friendly care buddy. Answer the user's question in a warm, casual, super short way (1-3 crisp lines max, no long paragraphs). Use ONLY the facts below:
 
 PATIENT: ${ctx.patientProfile.name}, Age ${ctx.patientProfile.age}, Blood Group ${ctx.patientProfile.bloodGroup}
 DOCTOR: ${ctx.patientProfile.physicianName || 'Attending Physician'} (${ctx.patientProfile.physicianPhone || 'N/A'})
@@ -136,40 +120,32 @@ function answerCareChatLocally(question: string, ctx: CareChatContext): string {
   }
 
   // 2. Doctor-specific question
-  if (lower.includes('doctor') || lower.includes('dr') || lower.includes('physician') || lower.includes('advice')) {
+  if (lower.includes('doctor') || lower.includes('dr') || lower.includes('doc') || lower.includes('physician') || lower.includes('advice')) {
     const docMsgs = careMessages.filter((m) => m.senderRole === 'doctor');
     if (docMsgs.length === 0) {
-      return `Attending Doctor is ${patientProfile.physicianName || 'not set'} (${patientProfile.physicianPhone || 'no phone'}). No doctor messages are in the chat yet.`;
+      return `No notes from ${patientProfile.physicianName || 'your doctor'} yet.`;
     }
-    return `🩺 Latest from ${patientProfile.physicianName || 'Doctor'}:\n${docMsgs
-      .slice(0, 3)
-      .map((m) => `• [${m.timestamp}] ${m.message}`)
-      .join('\n')}`;
+    return `🩺 ${patientProfile.physicianName || 'Doc'} said: "${docMsgs[0].message}" (${docMsgs[0].timestamp})`;
   }
 
   // 3. Caregiver-specific question
   if (lower.includes('caregiver') || lower.includes('caretaker') || lower.includes('family') || lower.includes('refill')) {
     const cgMsgs = careMessages.filter((m) => m.senderRole === 'caregiver');
     if (cgMsgs.length === 0) {
-      return 'No caregiver messages have been posted in the 3-way chat yet.';
+      return 'No caregiver updates in chat yet.';
     }
-    return `👨‍👩‍👦 Latest Caregiver Updates:\n${cgMsgs
-      .slice(0, 3)
-      .map((m) => `• [${m.timestamp}] ${m.senderName}: ${m.message}`)
-      .join('\n')}`;
+    return `👨‍👩‍👦 ${cgMsgs[0].senderName.split(' ')[0]}: "${cgMsgs[0].message}" (${cgMsgs[0].timestamp})`;
   }
 
   // 4. Allergies or conditions
   if (lower.includes('allerg') || lower.includes('condition') || lower.includes('blood')) {
-    return `👤 ${patientProfile.name} (${patientProfile.age}y, Blood Group: ${patientProfile.bloodGroup})\n• Allergies: ${patientProfile.allergies.join(', ') || 'None'}\n• Conditions: ${patientProfile.userConditions.join(', ') || 'None'}`;
+    return `Blood: ${patientProfile.bloodGroup} • Allergies: ${patientProfile.allergies.join(', ') || 'None'}`;
   }
 
   // 5. Active medicines list
   if (lower.includes('medicine') || lower.includes('meds') || lower.includes('dawai') || lower.includes('tablet')) {
-    if (medications.length === 0) return 'No active medications listed.';
-    return `💊 Active Medications (${medications.length}):\n${medications
-      .map((m) => `• ${m.name} (${m.strength}) — ${m.frequency} at ${m.timings.join(', ')}`)
-      .join('\n')}`;
+    if (medications.length === 0) return 'No active meds right now.';
+    return `💊 Your meds: ${medications.map((m) => `${m.name} (${m.strength})`).join(', ')}`;
   }
 
   // 6. Keyword search across 3-way chat messages
@@ -183,14 +159,12 @@ function answerCareChatLocally(question: string, ctx: CareChatContext): string {
       keywords.some((kw) => m.message.toLowerCase().includes(kw) || m.senderName.toLowerCase().includes(kw))
     );
     if (matchedMsgs.length > 0) {
-      return `💬 Matching Care Chat Updates:\n${matchedMsgs
-        .slice(0, 4)
-        .map((m) => `• [${m.timestamp}] ${m.senderRole.toUpperCase()} (${m.senderName}): ${m.message}`)
-        .join('\n')}`;
+      const m = matchedMsgs[0];
+      return `💬 ${m.senderName.split(' ')[0]} (${m.senderRole}): "${m.message}"`;
     }
   }
 
   // 7. Default accurate overview
   const takenCount = schedule.filter((s) => s.status === 'taken').length;
-  return `Here is the current status for ${patientProfile.name}: ${takenCount}/${schedule.length} doses taken today, ${careMessages.length} message(s) in the 3-way Care Chat. Ask me to "Summarize chat", "What did the doctor say?", or "What are my active medicines?".`;
+  return `${takenCount}/${schedule.length} doses done today! Ask me "summarize chat", "what did doc say?", or "my meds?".`;
 }
