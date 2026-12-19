@@ -141,13 +141,12 @@ export const PanicModal: React.FC = () => {
     setCaregiverStatus('calling');
     addNotification(
       '🚨 ALL-IN-ONE SOS SENT',
-      `SMS + Live GPS + Phone Call triggered for ${primaryContact.name} (${primaryContact.phone}).`,
+      `Phone Call + SMS + Live GPS triggered for ${primaryContact.name} (${primaryContact.phone}).`,
       'panic'
     );
-    openSmsSos(primaryContact.phone, msg);
-    setTimeout(() => {
-      window.location.href = `tel:${primaryContact.phone}`;
-    }, 650);
+    // Trigger SMS via anchor first so it doesn't hijack current window, then synchronously dial tel:
+    openSmsSos(primaryContact.phone, msg, true);
+    window.location.href = `tel:${primaryContact.phone}`;
   };
 
   const handleDualCallBoth = () => {

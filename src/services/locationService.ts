@@ -50,11 +50,23 @@ export function buildCaregiverSosMessage(params: {
 }
 
 /**
- * Opens the device SMS app with a pre-filled SOS message + live GPS link.
+ * Opens the device SMS app with a pre-filled SOS message + live GPS link
+ * without cancelling a synchronous tel: call navigation.
  */
-export function openSmsSos(phone: string, message: string): void {
+export function openSmsSos(phone: string, message: string, useNewWindow = false): void {
   const cleanPhone = phone.replace(/\s+/g, '');
-  window.location.href = `sms:${cleanPhone}?body=${encodeURIComponent(message)}`;
+  const smsUrl = `sms:${cleanPhone}?body=${encodeURIComponent(message)}`;
+  if (useNewWindow) {
+    const a = document.createElement('a');
+    a.href = smsUrl;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } else {
+    window.location.href = smsUrl;
+  }
 }
 
 /**
