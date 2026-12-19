@@ -13,7 +13,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { processVoiceCommand, speakText } from '../../services/speechAssistant';
-import { answerCareChatQuestion, buildCareChatSummary } from '../../services/careChatAssistant';
+import { answerCareChatQuestion } from '../../services/careChatAssistant';
 
 interface ChatMessage {
   id: string;
@@ -169,29 +169,7 @@ export const VoiceAssistantView: React.FC = () => {
   };
 
   const handleSummarizeCareChat = () => {
-    const summary = buildCareChatSummary({
-      careMessages,
-      patientProfile,
-      medications,
-      schedule,
-      safetyAlerts,
-    });
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `u-${Date.now()}`,
-        sender: 'user',
-        text: 'Summarize the 3-way Doctor-Patient-Caregiver chat',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      },
-      {
-        id: `a-${Date.now() + 1}`,
-        sender: 'assistant',
-        text: summary,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        actionTag: '3-Way Chat Summary',
-      },
-    ]);
+    handleExecuteQuery('Summarize chat');
   };
 
   return (
