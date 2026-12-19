@@ -36,6 +36,7 @@ export const AddMedicationModal: React.FC = () => {
   const [instructions, setInstructions] = useState('Take with or immediately after meals.');
   const [prescribedBy, setPrescribedBy] = useState('Dr. Anita Desai, MD');
   const [notes, setNotes] = useState('');
+  const [customTimeInput, setCustomTimeInput] = useState('09:00');
   const [suggestions, setSuggestions] = useState<MedicineSearchSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
@@ -125,6 +126,24 @@ export const AddMedicationModal: React.FC = () => {
     setFrequency(pick.freq);
     setTimings(pick.timings);
     setInstructions(pick.instructions);
+  };
+
+  const format24To12Hour = (time24: string): string => {
+    const [hStr, mStr] = time24.split(':');
+    const h = parseInt(hStr, 10);
+    const m = parseInt(mStr, 10);
+    if (Number.isNaN(h) || Number.isNaN(m)) return '';
+    const meridiem = h >= 12 ? 'PM' : 'AM';
+    const hour12 = h % 12 === 0 ? 12 : h % 12;
+    return `${String(hour12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${meridiem}`;
+  };
+
+  const handleAddCustomTime = () => {
+    const formatted = format24To12Hour(customTimeInput);
+    if (!formatted) return;
+    if (!timings.includes(formatted)) {
+      setTimings((prev) => [...prev, formatted]);
+    }
   };
 
   const toggleTiming = (timeStr: string) => {
@@ -338,10 +357,10 @@ export const AddMedicationModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Daily Timetable Slots */}
-          <div>
-            <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-2">
-              Daily Schedule Timings (Click to toggle)
+          {/* Daily Timetable Slots + Manual Custom Time Picker */}
+          <div className="space-y-3">
+            <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300">
+              Daily Schedule Timings (Preset or Custom Time)
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
@@ -368,6 +387,53 @@ export const AddMedicationModal: React.FC = () => {
                 );
               })}
             </div>
+
+            {/* Manual Time Input */}
+            <div className="flex flex-wrap items-center gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-[#0e1d30] border border-slate-200 dark:border-slate-800">
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                ⏰ Manual Time:
+              </span>
+              <input
+                type="time"
+                value={customTimeInput}
+                onChange={(e) => setCustomTimeInput(e.target.value)}
+                className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+              <button
+                type="button"
+                onClick={handleAddCustomTime}
+                className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition cursor-pointer"
+              >
+                + Add Time
+              </button>
+            </div>
+
+            {/* Active Selected Timings Chips */}
+            {timings.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  Selected:
+                </span>
+                {timings.map((t) => (
+                  <span
+                    key={t}
+                    className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full bg-sky-100 dark:bg-cyan-950/60 border border-sky-300 dark:border-cyan-700 text-sky-900 dark:text-cyan-200 text-xs font-bold"
+                  >
+                    <span>{t}</span>
+                    {timings.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setTimings((prev) => prev.filter((item) => item !== t))}
+                        className="text-sky-700 dark:text-cyan-300 hover:text-rose-600 dark:hover:text-rose-400 ml-1 cursor-pointer"
+                        title={`Remove ${t}`}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Food Instructions */}
