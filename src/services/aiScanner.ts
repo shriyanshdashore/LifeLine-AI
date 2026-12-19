@@ -267,27 +267,27 @@ function levenshteinDistance(a: string, b: string): number {
  */
 function findAllFuzzyMedicineMatches(rawText: string): KnownMedicineTemplate[] {
   const normalized = rawText.toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
-  const words = normalized.split(/\s+/).filter((w) => w.length >= 3);
+  const words = normalized.split(/\s+/).filter((w) => w.length >= 4);
   const results: KnownMedicineTemplate[] = [];
   const seen = new Set<string>();
 
   for (const med of KNOWN_MEDICINE_DATABASE) {
     let matched = false;
     for (const alias of med.aliases) {
-      const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
+      const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim();
 
-      if (normalized.includes(aliasNorm)) {
+      if (aliasNorm.length >= 4 && normalized.includes(aliasNorm)) {
         matched = true;
         break;
       }
 
       for (const w of words) {
-        if (w.length >= 3 && aliasNorm.length >= 3) {
+        if (w.length >= 4 && aliasNorm.length >= 4 && w[0] === aliasNorm[0]) {
           if (w === aliasNorm) {
             matched = true;
             break;
           }
-          const maxDist = aliasNorm.length <= 4 ? 1 : 2;
+          const maxDist = aliasNorm.length <= 6 ? 1 : 2;
           if (levenshteinDistance(w, aliasNorm) <= maxDist) {
             matched = true;
             break;
@@ -303,6 +303,78 @@ function findAllFuzzyMedicineMatches(rawText: string): KnownMedicineTemplate[] {
     }
   }
   return results;
+}
+
+/**
+ * Extracts exact medicine lines like "Tab. Azithromycin 500 mg" or "Cap. Rabeprazole 20mg"
+ * directly from OCR text even if the medicine is not in our local dataset.
+ */
+function extractExactLineMedications(rawText: string): ExtractedMedicationDraft[] {
+  const lines = rawText
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.length >= 4 && !isGarbageText(l));
+
+  const drafts: ExtractedMedicationDraft[] = [];
+  const seen = new Set<string>();
+
+  const headerSkip = /\b(hospital|clinic|doctor|dr\.|date|patient|age|sex|address|phone|mob|rx|signature|diagnosis|complaints)\b/i;
+
+  for (const line of lines) {
+    if (headerSkip.test(line) && !/\b(tab|cap|syp|inj|drop|mg|mcg|ml|iu)\b/i.test(line)) continue;
+
+    const hasDosagePrefix = /\b(tab|tablet|cap|capsule|syp|syrup|inj|drop|gel|oint)\b\.?/i.test(line);
+    const strengthMatch = line.match(/\b(\d+(?:\.\d+)?)\s*(mg|mcg|gm|g|ml|iu)\b/i);
+    if (!hasDosagePrefix && !strengthMatch) continue;
+
+    const strength = strengthMatch ? `${strengthMatch[1]} ${strengthMatch[2]}` : 'Standard';
+    // Strip common prefixes and trailing frequency/strength tokens to get exact medicine name
+    let cleaned = line
+      .replace(/^\s*(?:\d+[\.\)]\s*|\-\s*|•\s*)/, '')
+      .replace(/\b(tab|tablet|cap|capsule|syp|syrup|inj|injection|drop|drops|rx)\b\.?/gi, '')
+      .replace(/\b(\d+(?:\.\d+)?)\s*(mg|mcg|gm|g|ml|iu)\b/gi, '')
+      .replace(/\b(od|bd|tds|qid|hs|sos|stat|once|twice|thrice|daily|after|before|food|meals|days?|x\s*\d+)\b/gi, '')
+      .replace(/[^\w\s\-\+]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (cleaned.length < 3 || isGarbageText(cleaned)) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const isNight = /\b(hs|bedtime|night)\b/i.test(line);
+    const isTwice = /\b(bd|twice|1-0-1)\b/i.test(line);
+    const isThrice = /\b(tds|thrice|1-1-1)\b/i.test(line);
+    const timings = isThrice
+      ? ['08:00 AM', '02:00 PM', '08:00 PM']
+      : isTwice
+        ? ['08:00 AM', '08:00 PM']
+        : isNight
+          ? ['09:00 PM']
+          : ['08:00 AM'];
+
+    drafts.push({
+      id: `exact-${Date.now()}-${drafts.length + 1}`,
+      name: cleaned,
+      strength,
+      dosage: /\b(cap|capsule)\b/i.test(line)
+        ? '1 capsule'
+        : /\b(syp|syrup|ml)\b/i.test(line)
+          ? '5 ml syrup'
+          : '1 tablet',
+      frequency: isThrice ? 'Thrice daily' : isTwice ? 'Twice daily' : isNight ? 'Once at bedtime' : 'Once daily',
+      timings,
+      durationDays: 5,
+      instructions: 'Extracted directly from prescription line. Verify dosage.',
+      prescribedBy: 'Attending Physician',
+      confidence: 0.9,
+      needsVerification: false,
+      notes: `Exact OCR line: "${line}"`,
+    });
+  }
+
+  return drafts;
 }
 
 /**
@@ -373,23 +445,28 @@ export function parsePrescriptionText(rawText: string, fileName?: string): Presc
   const strengthMatch = combinedText.match(/\b(\d+(?:\.\d+)?)\s*(mg|mcg|gm|g|ml|iu)\b/i);
   const detectedCustomStrength = strengthMatch ? `${strengthMatch[1]} ${strengthMatch[2]}` : null;
 
-  // 1. Direct and Alias Database Search
+  // 1. Direct and Alias Database Search (matching per-line strength if present)
+  const rawLines = rawText.split('\n');
   for (const med of KNOWN_MEDICINE_DATABASE) {
+    let matchedLine: string | null = null;
     let matched = false;
     for (const alias of med.aliases) {
       const regex = new RegExp(`\\b${alias.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i');
       if (regex.test(combinedText)) {
         matched = true;
+        matchedLine = rawLines.find((l) => regex.test(l)) || null;
         break;
       }
     }
 
     if (matched && !foundNames.has(med.name)) {
+      const lineStrengthMatch = matchedLine?.match(/\b(\d+(?:\.\d+)?)\s*(mg|mcg|gm|g|ml|iu)\b/i);
+      const exactStrength = lineStrengthMatch ? `${lineStrengthMatch[1]} ${lineStrengthMatch[2]}` : med.defaultStrength;
       foundNames.add(med.name);
       matchedDrafts.push({
         id: `ocr-${Date.now()}-${matchedDrafts.length + 1}`,
         name: med.name,
-        strength: med.defaultStrength,
+        strength: exactStrength,
         dosage: med.dosage,
         frequency: med.frequency,
         timings: med.timings,
@@ -403,7 +480,20 @@ export function parsePrescriptionText(rawText: string, fileName?: string): Presc
     }
   }
 
-  // 2. Fuzzy Matching for ALL distorted words across the prescription
+  // 2. Exact Line-by-Line Extraction for any medicine not yet matched (e.g. "Tab. Levofloxacin 500 mg")
+  const exactLineMeds = extractExactLineMedications(rawText);
+  for (const exactMed of exactLineMeds) {
+    const lowerExact = exactMed.name.toLowerCase();
+    const alreadyRepresented = Array.from(foundNames).some(
+      (fn) => fn.toLowerCase().includes(lowerExact) || lowerExact.includes(fn.toLowerCase().split(' ')[0])
+    );
+    if (!alreadyRepresented) {
+      foundNames.add(exactMed.name);
+      matchedDrafts.push(exactMed);
+    }
+  }
+
+  // 3. Tight Fuzzy Matching for slightly misspelled OCR words
   const fuzzyMatches = findAllFuzzyMedicineMatches(combinedText);
   for (const fuzzyMatch of fuzzyMatches) {
     if (!foundNames.has(fuzzyMatch.name)) {
@@ -630,8 +720,8 @@ async function callGeminiVision(
   mimeType: string = 'image/jpeg'
 ): Promise<PrescriptionScanResult | null> {
   const today = new Date().toISOString().split('T')[0];
-  const prompt = `You are a clinical medical prescription extraction assistant. Carefully read this prescription image (including doctor's cursive handwriting) and extract all prescribed medications into valid JSON only.
-If a field is not visible, infer a sensible clinical default or leave empty string, and set needsVerification: true for uncertain items.
+  const prompt = `You are a clinical medical prescription extraction assistant. Carefully read this prescription image (printed or handwritten) and transcribe EVERY medicine EXACTLY as written/printed on the image into valid JSON only.
+CRITICAL: Extract the EXACT medicine name and exact strength shown on the image. Do NOT guess, substitute, or invent any medicine not present in the image.
 Return strictly JSON matching this schema:
 {
   "doctorName": "string",
