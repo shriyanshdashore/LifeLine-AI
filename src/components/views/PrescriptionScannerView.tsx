@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   analyzePrescriptionImage,
@@ -22,6 +22,8 @@ import {
   Eye,
   Loader2,
   Key,
+  X,
+  RefreshCw,
 } from 'lucide-react';
 
 export const PrescriptionScannerView: React.FC = () => {
@@ -45,6 +47,92 @@ export const PrescriptionScannerView: React.FC = () => {
   const [showKeyBox, setShowKeyBox] = useState<boolean>(false);
   const [geminiKeyInput, setGeminiKeyInput] = useState<string>(() => getConfiguredGeminiKey());
   const hasGeminiKey = Boolean(geminiKeyInput.trim());
+
+  // Live Webcam / Camera Capture State
+  const [cameraOpen, setCameraOpen] = useState<boolean>(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopCameraStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+  };
+
+  const openLiveCamera = async (mode: 'environment' | 'user' = facingMode) => {
+    stopCameraStream();
+    setCameraError(null);
+    setCameraOpen(true);
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setCameraError('Camera API is not supported in this browser. Please use Browse Files instead.');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: mode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => {});
+      }
+    } catch {
+      setCameraError('Camera access denied or no webcam found. Please allow camera permission and try again.');
+    }
+  };
+
+  const handleCloseCamera = () => {
+    stopCameraStream();
+    setCameraOpen(false);
+    setCameraError(null);
+  };
+
+  const handleSwitchCamera = () => {
+    const nextMode = facingMode === 'environment' ? 'user' : 'environment';
+    setFacingMode(nextMode);
+    openLiveCamera(nextMode);
+  };
+
+  const handleCaptureSnapshot = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        const file = new File([blob], `camera-prescription-${Date.now()}.jpg`, { type: 'image/jpeg' });
+        handleCloseCamera();
+        setSelectedFile(file);
+        handleStartScan(file);
+      },
+      'image/jpeg',
+      0.92
+    );
+  };
+
+  useEffect(() => {
+    if (cameraOpen && streamRef.current && videoRef.current && !videoRef.current.srcObject) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(() => {});
+    }
+  }, [cameraOpen]);
+
+  useEffect(() => {
+    return () => stopCameraStream();
+  }, []);
 
   const handleSaveInlineKey = () => {
     const trimmed = geminiKeyInput.trim();
@@ -404,23 +492,14 @@ export const PrescriptionScannerView: React.FC = () => {
             </p>
           </div>
 
-          <label className="cursor-pointer px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs shadow-xs transition active:scale-95 inline-flex items-center space-x-1.5">
+          <button
+            type="button"
+            onClick={() => openLiveCamera(facingMode)}
+            className="cursor-pointer px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs shadow-xs transition active:scale-95 inline-flex items-center space-x-1.5"
+          >
             <Camera className="w-3.5 h-3.5" />
             <span>Open Camera / Snap</span>
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files && e.target.files[0]) {
-                  const file = e.target.files[0];
-                  setSelectedFile(file);
-                  handleStartScan(file);
-                }
-              }}
-            />
-          </label>
+          </button>
         </div>
       </div>
 
@@ -790,6 +869,87 @@ export const PrescriptionScannerView: React.FC = () => {
           </option>
         ))}
       </datalist>
+
+      {/* Live Camera Viewfinder Modal */}
+      {cameraOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-in zoom-in-95">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center space-x-2 text-teal-600 dark:text-teal-400">
+                <Camera className="w-5 h-5" />
+                <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
+                  Live Prescription Camera
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseCamera}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                aria-label="Close Camera"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {cameraError ? (
+              <div className="p-6 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-center space-y-3">
+                <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">{cameraError}</p>
+                <button
+                  type="button"
+                  onClick={() => openLiveCamera(facingMode)}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer"
+                >
+                  Retry Camera
+                </button>
+              </div>
+            ) : (
+              <div className="relative rounded-2xl overflow-hidden bg-black aspect-video border border-slate-200 dark:border-slate-700">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded-full bg-black/60 text-white text-[10px] font-semibold">
+                  Align prescription clearly inside frame
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleSwitchCamera}
+                className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs inline-flex items-center space-x-1.5 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Switch Camera</span>
+              </button>
+
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={handleCloseCamera}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                {!cameraError && (
+                  <button
+                    type="button"
+                    onClick={handleCaptureSnapshot}
+                    className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-sm inline-flex items-center space-x-1.5 active:scale-95 transition cursor-pointer"
+                  >
+                    <Camera className="w-4 h-4" />
+                    <span>Capture & Scan</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
