@@ -103,7 +103,7 @@ const MainLayout: React.FC = () => {
 
       {/* Global Automated Device-Clock Reminder & Missed-Dose Banners */}
       {(activeReminderSlot || missedDoseAlertSlot) && (
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-3 space-y-2 relative z-30">
+        <div className="w-full px-3 sm:px-6 lg:px-8 pt-3 space-y-2 relative z-30">
           {activeReminderSlot && (
             <div className="bg-slate-900 dark:bg-sky-950 text-white p-3.5 rounded-2xl shadow-lg border border-sky-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in slide-in-from-top-2">
               <div className="flex items-center space-x-3">
@@ -188,13 +188,13 @@ const MainLayout: React.FC = () => {
         </div>
       )}
 
-      {/* Main Container */}
-      <div className="flex-1 flex max-w-7xl w-full mx-auto pb-20 md:pb-8 relative z-10">
+      {/* Main Container (Full-Screen Responsive) */}
+      <div className="flex-1 flex w-full pb-20 md:pb-6 relative z-10 min-w-0">
         {/* Navigation Sidebar */}
         <Navigation />
 
         {/* Viewport Content with smooth tab fade-in */}
-        <main key={activeTab} className="flex-1 p-4 sm:p-6 lg:p-8 max-w-5xl overflow-y-auto animate-fade-in">
+        <main key={activeTab} className="flex-1 min-w-0 w-full p-3 sm:p-6 lg:p-8 overflow-y-auto animate-fade-in">
           {renderActiveView()}
         </main>
       </div>

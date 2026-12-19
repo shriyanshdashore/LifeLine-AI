@@ -219,7 +219,7 @@ export const VoiceAssistantView: React.FC = () => {
       </div>
 
       {/* CHAT LOG DRAWER */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col h-[460px] overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col h-[55dvh] min-h-[340px] max-h-[620px] overflow-hidden">
         {/* Messages Scroll Area */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-3.5">
           {messages.map((msg) => {
