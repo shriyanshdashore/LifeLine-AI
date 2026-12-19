@@ -120,6 +120,7 @@ export const ScheduleTimelineView: React.FC = () => {
     removeScheduleSlot,
     escalateMissedDose,
     caregivers,
+    patientProfile,
     addNotification,
     requestNotificationPermission,
     elderlyMode,
@@ -158,7 +159,9 @@ export const ScheduleTimelineView: React.FC = () => {
     ringMedicineBellAndSpeak(
       simTarget?.medicationName || 'Glimepiride',
       simTarget?.strength || '1 mg',
-      simTarget?.dosage || '1 tablet'
+      simTarget?.dosage || '1 tablet',
+      patientProfile.name,
+      simTarget?.scheduledTime || '08:00 PM'
     );
     setReminderSimulated(true);
     addNotification(

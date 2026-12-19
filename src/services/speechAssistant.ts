@@ -101,14 +101,32 @@ export function speakText(text: string, lang: Language = 'en') {
   window.speechSynthesis.speak(utterance);
 }
 
+function formatTimeForHindiSpeech(scheduledTime: string): string {
+  const match = scheduledTime.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  if (!match) return scheduledTime;
+  const hour = parseInt(match[1], 10);
+  const mins = parseInt(match[2], 10);
+  if (mins === 0) return `${hour} बजे`;
+  return `${hour} बजकर ${mins} मिनट`;
+}
+
 /**
- * Rings a clear 3-strike medicine bell and speaks in Hindi that it's time to take medicine.
+ * Rings a clear 3-strike medicine bell and speaks a polite Hindi request with patient's name & time.
  */
-export function ringMedicineBellAndSpeak(medicationName: string, strength: string = '', dosage: string = '') {
+export function ringMedicineBellAndSpeak(
+  medicationName: string,
+  strength: string = '',
+  dosage: string = '',
+  patientName: string = 'Patient',
+  scheduledTime: string = ''
+) {
   playAlertChime('reminder');
-  const details = [medicationName, strength, dosage].filter(Boolean).join(', ');
+  const cleanName = patientName.trim() || 'जी';
+  const timeHindi = scheduledTime ? `${formatTimeForHindiSpeech(scheduledTime)} की ` : '';
+  const medDetails = [medicationName, strength, dosage].filter(Boolean).join(', ');
+  const message = `${cleanName} जी, आपकी ${timeHindi}दवाई, ${medDetails}, लेने का समय हो गया है। कृपया उसे ले लीजिए।`;
   setTimeout(() => {
-    speakText(`आपका दवा लेने का समय हो गया है। कृपया ${details} लें।`, 'hi');
+    speakText(message, 'hi');
   }, 950);
 }
 

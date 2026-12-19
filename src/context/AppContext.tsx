@@ -675,7 +675,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (nowMs >= snoozeDeadline) {
             delete snoozeUntilRef.current[slot.id];
             lastRemindedAtRef.current[slot.id] = nowMs;
-            ringMedicineBellAndSpeak(slot.medicationName, slot.strength, slot.dosage);
+            ringMedicineBellAndSpeak(
+              slot.medicationName,
+              slot.strength,
+              slot.dosage,
+              patientProfile.name,
+              slot.scheduledTime
+            );
             setActiveReminderSlot(slot);
             addNotification(
               `🔔 Take Your Medicine: ${slot.medicationName}`,
@@ -695,7 +701,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // 2. Persistent Reminder: rings bell + speaks "Take your medicine!" every 60s until Taken/Skipped
         if (diffMs >= 0 && diffMs <= 4 * 60 * 60 * 1000 && nowMs - lastReminded >= 60 * 1000) {
           lastRemindedAtRef.current[slot.id] = nowMs;
-          ringMedicineBellAndSpeak(slot.medicationName, slot.strength, slot.dosage);
+          ringMedicineBellAndSpeak(
+            slot.medicationName,
+            slot.strength,
+            slot.dosage,
+            patientProfile.name,
+            slot.scheduledTime
+          );
           setActiveReminderSlot(slot);
           addNotification(
             `🔔 Take Your Medicine: ${slot.medicationName}`,
