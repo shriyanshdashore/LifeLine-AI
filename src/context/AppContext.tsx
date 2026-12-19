@@ -565,6 +565,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const removeScheduleSlot = (slotId: string) => {
     const target = schedule.find((s) => s.id === slotId);
     setSchedule((prev) => prev.filter((s) => s.id !== slotId));
+    if (target) {
+      setMedications((prev) =>
+        prev
+          .map((m) =>
+            m.id === target.medicationId
+              ? { ...m, timings: m.timings.filter((t) => t !== target.scheduledTime) }
+              : m
+          )
+          .filter((m) => m.timings.length > 0)
+      );
+    }
     if (activeReminderSlot?.id === slotId) setActiveReminderSlot(null);
     if (missedDoseAlertSlot?.id === slotId) setMissedDoseAlertSlot(null);
     delete snoozeUntilRef.current[slotId];
@@ -572,7 +583,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (target) {
       addNotification(
         '🗑️ Dose Removed',
-        `${target.medicationName} (${target.scheduledTime}) removed from today's schedule.`,
+        `${target.medicationName} (${target.scheduledTime}) removed from schedule & My Medicines.`,
         'system'
       );
     }

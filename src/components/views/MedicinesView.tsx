@@ -8,10 +8,11 @@ import {
   Calendar,
   Camera,
   Trash2,
+  BellRing,
 } from 'lucide-react';
 
 export const MedicinesView: React.FC = () => {
-  const { medications, deleteMedication, setActiveTab, setAddMedicationModalOpen, elderlyMode } = useApp();
+  const { medications, schedule, markDose, deleteMedication, setActiveTab, setAddMedicationModalOpen, elderlyMode } = useApp();
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
@@ -26,7 +27,7 @@ export const MedicinesView: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center space-x-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             onClick={() => setAddMedicationModalOpen(true)}
             className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-semibold text-xs flex items-center space-x-1.5 transition active:scale-95 shadow-2xs"
@@ -42,12 +43,22 @@ export const MedicinesView: React.FC = () => {
             <Camera className="w-3.5 h-3.5" />
             <span>Scan Rx</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab('schedule')}
+            className="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 dark:hover:bg-sky-900/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 font-semibold text-xs flex items-center space-x-1.5 transition active:scale-95"
+          >
+            <BellRing className="w-3.5 h-3.5" />
+            <span>Reminders →</span>
+          </button>
         </div>
       </div>
 
       {/* Medication Cards Grid (Clean Minimal Cards) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        {medications.map((med) => (
+        {medications.map((med) => {
+          const medSlots = schedule.filter((s) => s.medicationId === med.id);
+          return (
           <div
             key={med.id}
             className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-3 hover:border-slate-300 dark:hover:border-slate-700 transition"
@@ -102,9 +113,58 @@ export const MedicinesView: React.FC = () => {
                   Dr: {med.prescribedBy} • {med.prescriptionDate || 'Active'}
                 </p>
               )}
+
+              {/* Synced Today's Reminder Status */}
+              {medSlots.length > 0 && (
+                <div className="pt-2.5 mt-2 border-t border-slate-100 dark:border-slate-800/70 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="flex items-center space-x-1">
+                      <BellRing className="w-3 h-3 text-sky-500" />
+                      <span>Today's Reminders</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('schedule')}
+                      className="text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
+                    >
+                      Open Schedule
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {medSlots.map((slot) => {
+                      const isTaken = slot.status === 'taken';
+                      const isMissed = slot.status === 'skipped';
+                      const badgeCls = isTaken
+                        ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                        : isMissed
+                          ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+                          : 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+                      return (
+                        <div
+                          key={slot.id}
+                          className={`inline-flex items-center space-x-1.5 px-2 py-1 rounded-lg border text-[11px] font-semibold ${badgeCls}`}
+                        >
+                          <span>{slot.scheduledTime}</span>
+                          <span className="uppercase text-[9px] opacity-80">• {slot.status}</span>
+                          {!isTaken && (
+                            <button
+                              type="button"
+                              onClick={() => markDose(slot.id, 'taken')}
+                              className="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition cursor-pointer"
+                            >
+                              ✓ Take
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

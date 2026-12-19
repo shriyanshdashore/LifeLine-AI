@@ -15,6 +15,7 @@ import {
   Eye,
   X,
   Trash2,
+  Pill,
 } from 'lucide-react';
 import { ringMedicineBellAndSpeak } from '../../services/speechAssistant';
 import { getPillVisualSpec, PillVisualSpec } from '../../services/pillVisuals';
@@ -125,6 +126,8 @@ export const ScheduleTimelineView: React.FC = () => {
     requestNotificationPermission,
     elderlyMode,
     setAddMedicationModalOpen,
+    medications,
+    setActiveTab,
   } = useApp();
 
   const [activeTabPeriod, setActiveTabPeriod] = useState<string>('all');
@@ -183,7 +186,15 @@ export const ScheduleTimelineView: React.FC = () => {
         </div>
 
         {/* Action buttons */}
-        <div className="flex items-center space-x-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            onClick={() => setActiveTab('medicines')}
+            className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-semibold text-xs flex items-center space-x-1.5 transition active:scale-95"
+            title="Synced with My Medicines"
+          >
+            <Pill className="w-3.5 h-3.5" />
+            <span>My Medicines ({medications.length})</span>
+          </button>
           <button
             onClick={() => setAddMedicationModalOpen(true)}
             className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-semibold text-xs flex items-center space-x-1 transition active:scale-95 shadow-2xs"
