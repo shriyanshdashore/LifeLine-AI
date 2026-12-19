@@ -315,15 +315,15 @@ export const PrescriptionScannerView: React.FC = () => {
           <h1 className={`font-extrabold text-slate-900 dark:text-white tracking-tight ${elderlyMode ? 'text-3xl' : 'text-2xl sm:text-3xl'}`}>
             Scan Prescription
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            AI-powered optical label and prescription extraction with clinical verification
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Scan or upload to extract medicines
           </p>
         </div>
 
         {/* Verification Guardrail Pill */}
-        <div className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300 flex items-center space-x-2 max-w-sm self-start sm:self-auto">
-          <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-          <span className="leading-tight">AI data is never silently saved. Always reviewed first.</span>
+        <div className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300 flex items-center space-x-1.5 self-start sm:self-auto">
+          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span>Review before saving</span>
         </div>
       </div>
 
@@ -333,12 +333,9 @@ export const PrescriptionScannerView: React.FC = () => {
           <div className="flex items-center space-x-2">
             <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400" />
             <h2 className="font-bold text-slate-900 dark:text-white text-sm">
-              Quick Test Prescriptions (1-Click Evaluation)
+              Demo Prescriptions
             </h2>
           </div>
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            Hackathon Evaluator Quick Pick
-          </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -398,18 +395,18 @@ export const PrescriptionScannerView: React.FC = () => {
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
-                  {hasGeminiKey ? 'Pro AI Vision Active (Gemini 2.5 Flash)' : 'Standard Browser OCR Mode'}
+                  {hasGeminiKey ? 'Gemini AI Vision Active' : 'Browser OCR Mode'}
                 </h3>
                 {hasGeminiKey && (
                   <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
-                    Handwriting Ready
+                    Active
                   </span>
                 )}
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 {hasGeminiKey
-                  ? 'Doctor ki cursive handwriting & multi-medicine prescriptions AI Vision se read hongi.'
-                  : 'Doctor ki cursive handwriting 95%+ accuracy se padhne ke liye apni Gemini API key add karein.'}
+                  ? 'Reads handwritten prescriptions'
+                  : 'Add Gemini key for handwriting'}
               </p>
             </div>
           </div>
@@ -504,17 +501,12 @@ export const PrescriptionScannerView: React.FC = () => {
       </div>
 
       {/* 3.5 Quick Select Real Medicines Strip */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 space-y-2.5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-          <div className="flex items-center space-x-2">
-            <Sparkles className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-            <h3 className="font-bold text-xs text-slate-900 dark:text-white">
-              Instant Medicine Quick-Pick (1-Click Real Prescriptions)
-            </h3>
-          </div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
-            Click any authentic medicine to immediately populate real clinical dosages
-          </span>
+      <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 space-y-2 shadow-xs">
+        <div className="flex items-center space-x-2">
+          <Sparkles className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+          <h3 className="font-bold text-xs text-slate-900 dark:text-white">
+            Quick-Pick Medicines
+          </h3>
         </div>
 
         <div className="flex flex-wrap gap-2 pt-1">

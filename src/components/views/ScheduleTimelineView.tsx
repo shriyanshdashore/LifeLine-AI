@@ -180,9 +180,6 @@ export const ScheduleTimelineView: React.FC = () => {
           <h1 className={`font-extrabold text-slate-900 dark:text-white tracking-tight ${elderlyMode ? 'text-3xl' : 'text-2xl'}`}>
             Today's Schedule
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Track confirmed doses, snooze reminders, and dispatch caregiver alerts
-          </p>
         </div>
 
         {/* Action buttons */}
@@ -265,39 +262,27 @@ export const ScheduleTimelineView: React.FC = () => {
       })()}
 
       {/* LIVE DEVICE CLOCK & AUTOMATED REMINDER TIMER STATUS */}
-      <div className="bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+      <div className="bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center space-x-2 text-sky-900 dark:text-cyan-200">
           <Clock className="w-4 h-4 text-sky-600 dark:text-cyan-400 shrink-0" />
           <span>
-            <strong>Device Timer Active:</strong>{' '}
-            {deviceNow.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            <strong>{deviceNow.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong>
             {nextDoseInfo ? (
               <>
-                {' '}• Next: <strong>{nextDoseInfo.slot.medicationName}</strong> at {nextDoseInfo.slot.scheduledTime} (
-                {nextDoseInfo.minutesUntil > 0
-                  ? `in ${nextDoseInfo.minutesUntil}m`
-                  : nextDoseInfo.minutesUntil === 0
-                  ? 'Due Now!'
-                  : `${Math.abs(nextDoseInfo.minutesUntil)}m overdue`}
-                )
+                {' '}• Next: <strong>{nextDoseInfo.slot.medicationName}</strong> ({nextDoseInfo.slot.scheduledTime})
               </>
             ) : (
-              ' • All scheduled doses for today handled!'
+              ' • All doses done'
             )}
           </span>
         </div>
-        <div className="flex items-center space-x-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => requestNotificationPermission()}
-            className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] transition cursor-pointer"
-          >
-            🔔 Allow OS Notifications
-          </button>
-          <span className="text-[11px] font-semibold text-sky-700 dark:text-cyan-400">
-            Repeats every 60s until Taken
-          </span>
-        </div>
+        <button
+          type="button"
+          onClick={() => requestNotificationPermission()}
+          className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] transition cursor-pointer"
+        >
+          🔔 Allow Notifications
+        </button>
       </div>
 
       {/* FILTER BUTTONS */}
@@ -469,15 +454,10 @@ export const ScheduleTimelineView: React.FC = () => {
       </div>
 
       {/* CAREGIVER ESCALATION INFO FOOTER */}
-      <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 text-xs text-slate-600 dark:text-slate-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="flex items-center space-x-2">
-          <UserCheck className="w-4 h-4 text-indigo-600 dark:text-cyan-400 shrink-0" />
-          <span>
-            Caregiver escalation active: <strong>{caregivers[0]?.name} ({caregivers[0]?.relation})</strong> will be notified if doses remain unconfirmed past 60 minutes.
-          </span>
-        </div>
-        <span className="text-[11px] text-slate-400 dark:text-slate-500">
-          The system does not make automated diagnostic assumptions from missed doses.
+      <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 text-xs text-slate-600 dark:text-slate-400 flex items-center space-x-2">
+        <UserCheck className="w-4 h-4 text-indigo-600 dark:text-cyan-400 shrink-0" />
+        <span>
+          Auto-SMS Escalation: <strong>{caregivers[0]?.name} ({caregivers[0]?.relation})</strong>
         </span>
       </div>
 

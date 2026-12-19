@@ -107,9 +107,6 @@ export const CaregiverModeView: React.FC = () => {
           <h1 className={`font-extrabold text-slate-900 dark:text-white tracking-tight ${elderlyMode ? 'text-3xl' : 'text-2xl sm:text-3xl'}`}>
             Caregiver Mode
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Keep trusted family members and caregivers synchronized with medication status and alerts
-          </p>
         </div>
 
         <button
