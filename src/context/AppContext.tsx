@@ -436,8 +436,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setNotifications((prev) => [newNotif, ...prev]);
 
-    // Browser / Service Worker Notification API (works even when tab is minimized/backgrounded)
-    if ('Notification' in window && Notification.permission === 'granted') {
+    // Browser / Service Worker Notification API (only for medicine reminders, escalations & panic)
+    if (
+      (type === 'reminder' || type === 'escalation' || type === 'panic') &&
+      'Notification' in window &&
+      Notification.permission === 'granted'
+    ) {
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.ready
           .then((reg) => {
@@ -534,12 +538,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         actor: 'patient',
       };
       setAuditLogs((prev) => [newLog, ...prev]);
-
-      addNotification(
-        '✅ Medication Confirmed',
-        `Great job! ${slot.medicationName} (${slot.strength}) marked as taken at ${timeStr}.`,
-        'reminder'
-      );
+      lastRemindedAtRef.current[slotId] = Date.now();
     } else if (status === 'skipped') {
       const newLog: AuditLog = {
         id: `log-${Date.now()}`,
@@ -636,7 +635,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Escalate Missed Dose to Caregiver (sends SMS alert + logs audit)
   const escalateMissedDose = (slotId: string, autoTriggered = false) => {
     const slot = schedule.find((s) => s.id === slotId);
-    if (!slot) return;
+    if (!slot || slot.status === 'taken' || slot.status === 'skipped') return;
 
     setSchedule((prev) =>
       prev.map((s) =>
@@ -715,9 +714,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const runDeviceClockCheck = () => {
       const now = new Date();
       const nowMs = now.getTime();
+      const todayKey = now.toISOString().split('T')[0];
 
       for (const slot of schedule) {
-        if (slot.status === 'taken' || slot.status === 'skipped') {
+        const alreadyTakenInHistory = doseHistory.some(
+          (h) =>
+            h.date === todayKey &&
+            h.medicationName === slot.medicationName &&
+            h.scheduledTime === slot.scheduledTime &&
+            (h.status === 'taken' || h.status === 'skipped')
+        );
+        if (slot.status === 'taken' || slot.status === 'skipped' || alreadyTakenInHistory) {
           delete lastRemindedAtRef.current[slot.id];
           delete snoozeUntilRef.current[slot.id];
           continue;
@@ -771,8 +778,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           );
         }
 
-        // 3. Automated Missed-Dose Escalation (> 15 minutes overdue and not yet escalated)
-        if (diffMs > 15 * 60 * 1000 && !slot.escalatedToCaregiver) {
+        // 3. Automated Missed-Dose Escalation (15 to 45 minutes overdue and not yet escalated)
+        if (diffMs > 15 * 60 * 1000 && diffMs <= 45 * 60 * 1000 && !slot.escalatedToCaregiver) {
           escalateMissedDose(slot.id, true);
         }
       }
