@@ -44,7 +44,7 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-white/80 dark:bg-[#080e18]/80 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80 transition-colors">
-      <div className="w-full px-3 sm:px-6 lg:px-8">
+      <div className="w-full px-2.5 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Animated LifeLine Logo */}
           <div className="flex items-center space-x-3">
@@ -95,11 +95,11 @@ export const Header: React.FC = () => {
           </div>
 
           {/* Right Action Controls - Minimal & Airy */}
-          <div className="flex items-center space-x-1.5 sm:space-x-2">
+          <div className="flex items-center space-x-1 sm:space-x-2 shrink-0">
             {/* + Add Med Button */}
             <button
               onClick={() => setAddMedicationModalOpen(true)}
-              className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 shadow-xs transition active:scale-95"
+              className="inline-flex items-center space-x-1 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 shadow-xs transition active:scale-95"
               title="Add New Medicine"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -109,7 +109,7 @@ export const Header: React.FC = () => {
             {/* MINIMAL THEME TOGGLE (Clean Single Icon) */}
             <button
               onClick={() => setDarkMode(!darkMode)}
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              className="p-1.5 sm:p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label="Toggle theme"
             >
@@ -124,7 +124,7 @@ export const Header: React.FC = () => {
             <button
               onClick={() => setElderlyMode(!elderlyMode)}
               title="Large Text Mode for Elderly"
-              className={`p-2 rounded-xl text-xs font-semibold transition ${
+              className={`p-1.5 sm:p-2 rounded-xl text-xs font-semibold transition ${
                 elderlyMode
                   ? 'bg-amber-100 text-amber-900 font-bold border border-amber-300'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -137,7 +137,7 @@ export const Header: React.FC = () => {
             <div className="relative">
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
-                className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 relative transition"
+                className="p-1.5 sm:p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 relative transition"
                 aria-label="Notifications"
               >
                 <Bell className="w-4 h-4" />
@@ -236,7 +236,7 @@ export const Header: React.FC = () => {
               type="button"
               onClick={triggerPanicAlert}
               title="Emergency SOS: Calls 112 & alerts Caregiver"
-              className="relative bg-red-600 hover:bg-red-700 text-white font-black px-3.5 py-1.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-sm active:scale-95 transition shrink-0 overflow-hidden cursor-pointer"
+              className="relative bg-red-600 hover:bg-red-700 text-white font-black px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs flex items-center space-x-1 sm:space-x-1.5 shadow-sm active:scale-95 transition shrink-0 overflow-hidden cursor-pointer whitespace-nowrap"
             >
               <span className="absolute -inset-1 rounded-xl bg-red-500/50 animate-sonar-ring pointer-events-none" />
               <AlertTriangle className="w-3.5 h-3.5 text-white relative z-10 animate-pulse" />

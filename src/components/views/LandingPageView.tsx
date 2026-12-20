@@ -66,7 +66,7 @@ export const LandingPageView: React.FC = () => {
 
       {/* 1. TOP NAVBAR */}
       <header className="sticky top-0 z-50 bg-white/80 dark:bg-[#080e18]/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
           {/* Logo */}
           <div className="flex items-center space-x-3 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
             <LifeLineLogo size="md" />
@@ -89,7 +89,7 @@ export const LandingPageView: React.FC = () => {
           </nav>
 
           {/* Right Action Controls */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
+          <div className="flex items-center space-x-1.5 sm:space-x-3 shrink-0">
             {/* Minimal Theme Toggle */}
             <button
               onClick={() => setDarkMode(!darkMode)}
@@ -142,10 +142,10 @@ export const LandingPageView: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center max-w-3xl mx-auto space-y-6">
             {/* Innovation Badge */}
-            <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-slate-100/90 dark:bg-slate-800/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 max-w-full px-3 sm:px-3.5 py-1.5 rounded-full bg-slate-100/90 dark:bg-slate-800/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               <span>Prescription Safety & Emergency Assistance</span>
-              <span className="text-slate-400">•</span>
+              <span className="hidden sm:inline text-slate-400">•</span>
               <span className="text-sky-600 dark:text-sky-400 font-bold">112 Dispatch Ready</span>
               <span className="hidden md:inline-flex text-[10px] px-2 py-0.5 rounded-full bg-cyan-100 dark:bg-cyan-950/80 text-cyan-800 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800">
                 ✦ Cursor Interactive
@@ -209,7 +209,7 @@ export const LandingPageView: React.FC = () => {
           {/* 3. INTERACTIVE PRODUCT PREVIEW CARD WITH AUTONOMOUS ANTIGRAVITY CURSOR & 3D TILT */}
           <div className="mt-12 sm:mt-16 max-w-4xl mx-auto relative z-20">
             <InteractiveTiltCard maxTilt={5}>
-              <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-6 relative overflow-hidden group">
+              <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-3xl p-4 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-5 sm:space-y-6 relative overflow-hidden group">
                 {/* Autonomous Antigravity AI Agent Cursor Pointer */}
                 <AntigravityCursor />
               {/* Preview Header */}
@@ -228,7 +228,7 @@ export const LandingPageView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-xs border border-emerald-200 dark:border-emerald-800">
                     {completedDoses} of {totalDoses} Taken ({progressPercent}%)
                   </span>
@@ -245,7 +245,7 @@ export const LandingPageView: React.FC = () => {
               {safetyAlerts.length > 0 && (
                 <div
                   onClick={() => setActiveTab('safety')}
-                  className="bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-4 flex items-center justify-between cursor-pointer hover:bg-amber-50 dark:hover:bg-amber-950/40 transition group"
+                  className="bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer hover:bg-amber-50 dark:hover:bg-amber-950/40 transition group"
                 >
                   <div className="flex items-center space-x-3">
                     <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -494,7 +494,7 @@ export const LandingPageView: React.FC = () => {
       {/* 6. CALL TO ACTION STRIP */}
       <section className="py-16 sm:py-20 bg-slate-900 text-white relative overflow-hidden">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6 relative z-10">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/10 text-teal-300 text-xs font-bold">
+          <div className="inline-flex flex-wrap items-center justify-center gap-1.5 max-w-full px-3 py-1 rounded-full bg-white/10 text-teal-300 text-[11px] sm:text-xs font-bold">
             <HeartPulse className="w-3.5 h-3.5" />
             <span>Protecting Patients & Empowering Caregivers</span>
           </div>
@@ -529,7 +529,7 @@ export const LandingPageView: React.FC = () => {
       {/* 7. MINIMAL FOOTER */}
       <footer className="py-8 border-t border-slate-200/80 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-center">
             <LifeLineLogo size="sm" />
             <span>• Medication Safety & Emergency Assistance</span>
           </div>

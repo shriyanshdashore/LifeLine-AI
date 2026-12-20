@@ -30,7 +30,7 @@ export const TypewriterHeadline: React.FC = () => {
     : '';
 
   return (
-    <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.14] select-none min-h-[1.25em]">
+    <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.14] select-none min-h-[1.25em] break-words">
       <span>{part1}</span>
       {part2 && (
         <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-600 via-teal-500 to-indigo-600 dark:from-sky-400 dark:via-teal-300 dark:to-indigo-400 transition-all duration-150">
