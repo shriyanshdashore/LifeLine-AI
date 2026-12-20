@@ -87,7 +87,7 @@ const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className={`min-h-screen min-h-[100dvh] flex flex-col transition-colors duration-150 relative overflow-x-hidden ${darkMode ? 'dark bg-[#080e18] text-slate-100' : 'bg-[#f8fafc] text-slate-900'}`}>
+    <div className={`min-h-screen min-h-[100dvh] flex flex-col transition-colors duration-150 relative overflow-x-clip ${darkMode ? 'dark bg-[#080e18] text-slate-100' : 'bg-[#f8fafc] text-slate-900'}`}>
       {/* Subtle Cursor Spotlight Follower across inner pages */}
       <CursorSpotlightGlow darkMode={darkMode} subtle={true} />
 

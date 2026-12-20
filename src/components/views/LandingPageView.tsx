@@ -60,7 +60,7 @@ export const LandingPageView: React.FC = () => {
   const progressPercent = totalDoses > 0 ? Math.round((completedDoses / totalDoses) * 100) : 67;
 
   return (
-    <div className={`min-h-screen transition-colors duration-200 relative overflow-x-hidden ${darkMode ? 'dark bg-[#080e18] text-slate-100' : 'bg-[#f8fafc] text-slate-900'}`}>
+    <div className={`min-h-screen min-h-[100dvh] transition-colors duration-200 relative overflow-x-clip ${darkMode ? 'dark bg-[#080e18] text-slate-100' : 'bg-[#f8fafc] text-slate-900'}`}>
       {/* 0. INTERACTIVE MOUSE-FOLLOWING SPOTLIGHT & GLOW */}
       <CursorSpotlightGlow darkMode={darkMode} />
 
@@ -120,9 +120,10 @@ export const LandingPageView: React.FC = () => {
             {/* Primary Action Button: GO TO DASHBOARD */}
             <button
               onClick={handleLaunchDashboard}
-              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 font-bold text-xs sm:text-sm shadow-xs transition active:scale-95 flex items-center space-x-1.5"
+              className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 font-bold text-xs sm:text-sm shadow-xs transition active:scale-95 flex items-center space-x-1.5 whitespace-nowrap"
             >
-              <span>Go to Dashboard</span>
+              <span className="sm:hidden">Dashboard</span>
+              <span className="hidden sm:inline">Go to Dashboard</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
