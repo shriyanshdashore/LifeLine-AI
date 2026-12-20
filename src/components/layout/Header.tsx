@@ -43,7 +43,7 @@ export const Header: React.FC = () => {
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
-    <header className="sticky top-0 z-40 bg-white/80 dark:bg-[#080e18]/80 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80 transition-colors">
+    <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-white/80 dark:bg-[#080e18]/80 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80 transition-colors">
       <div className="w-full px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Animated LifeLine Logo */}

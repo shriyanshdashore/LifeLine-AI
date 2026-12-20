@@ -87,7 +87,7 @@ const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className={`min-h-screen flex flex-col transition-colors duration-150 relative overflow-x-hidden ${darkMode ? 'dark bg-[#080e18] text-slate-100' : 'bg-[#f8fafc] text-slate-900'}`}>
+    <div className={`min-h-screen min-h-[100dvh] flex flex-col transition-colors duration-150 relative overflow-x-hidden ${darkMode ? 'dark bg-[#080e18] text-slate-100' : 'bg-[#f8fafc] text-slate-900'}`}>
       {/* Subtle Cursor Spotlight Follower across inner pages */}
       <CursorSpotlightGlow darkMode={darkMode} subtle={true} />
 
@@ -189,7 +189,7 @@ const MainLayout: React.FC = () => {
       )}
 
       {/* Main Container (Full-Screen Responsive) */}
-      <div className="flex-1 flex w-full pb-20 md:pb-6 relative z-10 min-w-0">
+      <div className="flex-1 flex w-full pb-24 md:pb-6 relative z-10 min-w-0">
         {/* Navigation Sidebar */}
         <Navigation />
 
