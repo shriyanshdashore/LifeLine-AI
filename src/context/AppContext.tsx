@@ -719,6 +719,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       for (const slot of schedule) {
         if (slot.status === 'taken' || slot.status === 'skipped') {
           delete lastRemindedAtRef.current[slot.id];
+          delete snoozeUntilRef.current[slot.id];
           continue;
         }
 
@@ -751,8 +752,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const diffMs = nowMs - scheduledAt.getTime();
         const lastReminded = lastRemindedAtRef.current[slot.id] || 0;
 
-        // 2. Persistent Reminder: rings bell + speaks "Take your medicine!" every 60s until Taken/Skipped
-        if (diffMs >= 0 && diffMs <= 4 * 60 * 60 * 1000 && nowMs - lastReminded >= 60 * 1000) {
+        // 2. Exact-Time Reminder: only notifies when it is actually time for the dose (0 to 2 min window)
+        // and only once per scheduled slot (never for already-taken medicines)
+        if (diffMs >= 0 && diffMs <= 2 * 60 * 1000 && nowMs - lastReminded >= 5 * 60 * 1000) {
           lastRemindedAtRef.current[slot.id] = nowMs;
           ringMedicineBellAndSpeak(
             slot.medicationName,
@@ -939,19 +941,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addNotification('🚨 PANIC Primary Updated', `${chosen.name} (${chosen.phone}) is now primary for PANIC calls.`, 'system');
   };
 
-  // Reset to initial demo state
+  // Reset entire website & all users to initial demo state
   const resetDemoData = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    lastRemindedAtRef.current = {};
+    snoozeUntilRef.current = {};
+    setUsersList([initialPatientProfile, defaultSecondaryProfile]);
     setPatientProfile(initialPatientProfile);
+    setCurrentUser(defaultDemoUser);
+    setIsAuthenticated(true);
     setMedications(initialMedications);
     setSchedule(initialScheduleSlots);
     setSafetyAlerts(initialSafetyAlerts);
     setCaregivers(initialCaregivers);
+    setPrimaryCaregiverId(initialCaregivers[0]?.id || 'cg-1');
     setPrescriptions(initialPrescriptions);
     setNotifications(initialNotifications);
     setAuditLogs(initialAuditLogs);
+    setDoseHistory(defaultDoseHistory);
+    setLastScheduleResetDate(new Date().toISOString().split('T')[0]);
+    setCareMessages(defaultCareMessages);
+    setElderlyMode(false);
+    setDarkMode(false);
+    setPanicModalOpen(false);
+    setAddMedicationModalOpen(false);
+    setActiveReminderSlot(null);
+    setMissedDoseAlertSlot(null);
     setDemoWalkthroughStep(null);
-    localStorage.removeItem(STORAGE_KEY);
-    addNotification('🔄 Demo Mode Reset', 'Fictional patient Raj Sharma state restored to baseline.', 'system');
+    setActiveTab('landing');
+    addNotification('🔄 Website & Users Reset', 'All users, medicines, reminders, and settings restored to default.', 'system');
   };
 
   // Demo flow walkthrough progression (Steps 1 to 10)
